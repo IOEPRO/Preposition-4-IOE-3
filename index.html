@@ -1,0 +1,683 @@
+
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>IOE K6 - 385 CÂU GIỚI TỪ</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&display=swap" rel="stylesheet">
+    <style>
+      body { font-family: 'Nunito', sans-serif; background-color: #f1f5f9; margin: 0; }
+      .custom-scrollbar::-webkit-scrollbar { width: 4px; }
+      .custom-scrollbar::-webkit-scrollbar-track { background: #f1f1f1; }
+      .custom-scrollbar::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 10px; }
+      @keyframes fadeIn { from { opacity: 0; transform: scale(0.98); } to { opacity: 1; transform: scale(1); } }
+      .animate-fade-in { animation: fadeIn 0.2s ease-out forwards; }
+      @keyframes slideUp { from { transform: translateY(8px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+      .animate-slide-up { animation: slideUp 0.2s ease-out forwards; }
+    </style>
+<script type="importmap">
+{
+  "imports": {
+    "react": "https://esm.sh/react@^18.2.0",
+    "react-dom": "https://esm.sh/react-dom@^18.2.0",
+    "react/": "https://esm.sh/react@^19.2.3/"
+  }
+}
+</script>
+</head>
+<body class="antialiased text-slate-900">
+    <div id="root"></div>
+
+    <script type="text/babel">
+      const { useState, useEffect, useMemo } = React;
+
+      const GameState = { START: 'START', PLAYING: 'PLAYING', FINISHED: 'FINISHED' };
+
+      // Tập dữ liệu 385 câu hỏi giới từ đầy đủ
+      const RAW_QUESTIONS = [
+        { q: "Could I speak…… Tom, please?- I’m afraid Tom is ……work. Would you like to speak…….him ?", o: ["up/at/to", "to/at/to", "with/in/with", "on/in/of"], a: "to/at/to", h: "speak to (nói với), at work (tại nơi làm việc)", t: "Tôi có thể nói chuyện với Tom không? - Tôi e là Tom đang làm việc. Bạn có muốn nói chuyện với anh ấy không?" },
+        { q: "He started going……..school …….the age of five. So now he’s been………. school for ten years . He’s leaving………the end of this year.", o: ["to/at/in/in", "to/with/on/out", "for/about/in/of", "off/up/upon/above"], a: "to/at/in/in", h: "go to school (đi học), at the age (ở độ tuổi), in the end (cuối cùng)", t: "Anh ấy bắt đầu đi học lúc 5 tuổi. Tính đến nay anh ấy đã học được 10 năm. Anh ấy sẽ ra trường vào cuối năm nay." },
+        { q: "………. the beginning of a textbook there is a preface, and ……..the end there is an index.", o: ["at/at", "with/to", "up/out", "in/behind"], a: "at/at", h: "At the beginning (phần đầu), at the end (phần cuối)", t: "Ở phần đầu cuốn sách giáo khoa có lời tựa, và ở cuối sách có mục lục." },
+        { q: "He is always ……. a hurry . He drives …….a tremendous speed.", o: ["on/out", "with/from", "in/at"], a: "in/at", h: "in a hurry (vội vã), at speed (với tốc độ)", t: "Anh ấy luôn vội vàng. Anh ấy lái xe với tốc độ cực nhanh." },
+        { q: "We start serving breakfasts ..……7.30. Shall I send yours up …..... your room , or will you have it …......the restaurant?", o: ["on/to/out", "up/in/from", "with/under/of", "at/to/in"], a: "at/to/in", h: "at (giờ), to your room (lên phòng), in the restaurant (tại nhà hàng)", t: "Chúng tôi bắt đầu phục vụ bữa sáng lúc 7:30. Tôi mang bữa sáng lên phòng hay bạn sẽ ăn tại nhà hàng?" },
+        { q: "According ….. the guide book, there are three hotels ….. the town.", o: ["of/of", "to/in", "for/with", "under/at"], a: "to/in", h: "According to (theo như), in the town (trong thị trấn)", t: "Theo sách hướng dẫn, có ba khách sạn trong thị trấn này." },
+        { q: "I’m interested ……… chess but I’m not very good ….it.", o: ["in/for", "in/at", "with/for", "with/at"], a: "in/at", h: "interested in (thích thú), good at (giỏi về)", t: "Tôi thích cờ vua nhưng tôi không giỏi môn đó lắm." },
+        { q: "Shall we discuss it ….. my room , or shall I come …. your office ?", o: ["in/from", "up/from", "in/to", "up/under"], a: "in/to", h: "in my room (trong phòng), come to your office (đến văn phòng)", t: "Chúng ta thảo luận trong phòng tôi, hay tôi qua văn phòng của bạn?" },
+        { q: "The Loch Ness Monster is supposed to live …… the bottom of the Lake Knoch , and come …….the surface from time …. time.", o: ["in/to/with", "on/to/on", "with/up/by", "at/to/to"], a: "at/to/to", h: "at the bottom (dưới đáy), come to the surface (nổi lên), from time to time (thỉnh thoảng)", t: "Quái vật hồ Loch Ness được cho là sống dưới đáy hồ Knoch, và thỉnh thoảng nổi lên mặt nước." },
+        { q: "Must you have dropped your key somewhere ………there?", o: ["over", "up", "with", "out"], a: "over", h: "over there (đằng kia)", t: "Có phải bạn đã đánh rơi chìa khóa ở đâu đó đằng kia không?" },
+        { q: "Our teacher lives……………..that house ………………..his friends.", o: ["in/with", "for/by", "at/on", "up/out"], a: "in/with", h: "live in (sống trong), with friends (với bạn bè)", t: "Giáo viên của chúng tôi sống trong ngôi nhà đó với những người bạn." },
+        { q: "We shall be there ………… the day after tomorrow.", o: ["on", "to", "in", "away"], a: "in", h: "in + khoảng thời gian trong tương lai", t: "Chúng tôi sẽ có mặt ở đó vào ngày kia." },
+        { q: "Their house is ………………..two bigger ones.", o: ["among", "between", "under", "for"], a: "between", h: "between (ở giữa hai cái)", t: "Ngôi nhà của họ nằm giữa hai ngôi nhà lớn hơn." },
+        { q: "Miss Lệ bought a small house ………..………a nice forest.", o: ["on", "above", "near", "above"], a: "near", h: "near (gần khu rừng)", t: "Cô Lệ đã mua một ngôi nhà nhỏ gần một khu rừng đẹp." },
+        { q: "He will come …………..…Monday ………….….the afternoon.", o: ["in/on", "on/in", "at/in", "up/to"], a: "on/in", h: "on + thứ, in + buổi", t: "Anh ấy sẽ đến vào chiều thứ Hai." },
+        { q: "We have stayed there ………….……2000.", o: ["since", "for", "with", "under"], a: "since", h: "since + mốc thời gian", t: "Chúng tôi đã ở đó từ năm 2000." },
+        { q: "Will he be there …………….…one month?", o: ["out", "with", "for", "near"], a: "for", h: "for + khoảng thời gian", t: "Anh ấy sẽ ở đó trong một tháng chứ?" },
+        { q: "What does he often do ……………..…..his free time?", o: ["in", "up", "with", "upto"], a: "in", h: "in free time (trong thời gian rảnh)", t: "Anh ấy thường làm gì vào thời gian rảnh rỗi?" },
+        { q: "I am sad …………..….my daughter’s laziness.", o: ["from", "at", "for", "about"], a: "about", h: "sad about something (buồn về cái gì)", t: "Tôi buồn vì sự lười biếng của con gái tôi." },
+        { q: "The children are free ……………..Sundays.", o: ["on", "up", "with", "under"], a: "on", h: "on + thứ số nhiều (vào các ngày...)", t: "Trẻ em được nghỉ vào các ngày Chủ nhật." },
+        { q: "Việt is not interested ………………..listening to music.", o: ["with", "under", "in", "up"], a: "in", h: "interested in (thích thú với)", t: "Việt không thích nghe nhạc." },
+        { q: "Her profession is similar ……………….his.", o: ["in", "up", "with", "to"], a: "to", h: "similar to (tương tự với)", t: "Nghề nghiệp của cô ấy giống với của anh ấy." },
+        { q: "Ms. Trang is fond ……………..candy.", o: ["under", "off", "of", "in"], a: "of", h: "fond of (thích/mê cái gì)", t: "Cô Trang rất thích kẹo." },
+        { q: "Were you absent …….………the lecture yesterday?", o: ["in", "with", "up", "from"], a: "from", h: "absent from (vắng mặt)", t: "Hôm qua bạn có vắng mặt trong buổi thuyết trình không?" },
+        { q: "We must hurry if we do not want to be late ……..…..school.", o: ["from", "for", "to", "out"], a: "for", h: "late for school (muộn học)", t: "Chúng ta phải nhanh lên nếu không muốn bị muộn học." },
+        { q: "Mr Dan is friendly ……….……….all his colleagues.", o: ["to", "up", "with", "by"], a: "to", h: "friendly to/with (thân thiện với ai)", t: "Ông Dan rất thân thiện với tất cả đồng nghiệp của mình." },
+        { q: "Will the raincoat keep you safe ……….….the cold?", o: ["to", "up", "with", "from"], a: "from", h: "safe from (an toàn khỏi cái gì)", t: "Liệu áo mưa có giúp bạn tránh được cái lạnh không?" },
+        { q: "Did the bus collide (va, đụng nhau) …………………..a car?", o: ["to", "from", "with", "out"], a: "with", h: "collide with (va chạm với)", t: "Xe buýt có va chạm với xe hơi không?" },
+        { q: "……………….……last you have to make a conclusion.", o: ["in", "up", "from", "at"], a: "at", h: "at last (cuối cùng thì)", t: "Cuối cùng bạn cũng phải đưa ra kết luận." },
+        { q: "No, she wasn’t shocked ……………………what he said.", o: ["at", "with", "by", "from"], a: "at", h: "shocked at/by (sốc trước cái gì)", t: "Không, cô ấy không bị sốc trước những gì anh ta nói." },
+        { q: "Does Mr. Long forgive Linh ………………….…interrupting him?", o: ["by", "up", "to", "for"], a: "for", h: "forgive someone for something (tha thứ cho ai vì điều gì)", t: "Ông Long có tha thứ cho Linh vì đã ngắt lời ông ấy không?" },
+        { q: "Have you left your bicycle leaning …………………..the tree?", o: ["in", "up", "to", "under"], a: "under", h: "under the tree (dưới gốc cây)", t: "Bạn có để xe đạp dựa dưới gốc cây không?" },
+        { q: "Do you have to live ……………..…Hanoi in autumn every year?", o: ["in", "up", "with", "under"], a: "in", h: "live in + city (sống ở thành phố)", t: "Bạn có phải sống ở Hà Nội vào mùa thu hàng năm không?" },
+        { q: "I live ……………..……..21, Phó Đức Chính, District 1.", o: ["in", "for", "at", "to"], a: "at", h: "at + địa chỉ cụ thể", t: "Tôi sống tại số 21, Phó Đức Chính, Quận 1." },
+        { q: "He like to sit …………….…Tú and Quyên.", o: ["in", "between", "from", "under"], a: "between", h: "between A and B (giữa A và B)", t: "Anh ấy thích ngồi giữa Tú và Quyên." },
+        { q: "Did he eat the apples which were …………..…….the fridge?", o: ["in", "for", "around", "under"], a: "in", h: "in the fridge (trong tủ lạnh)", t: "Anh ta có ăn những quả táo trong tủ lạnh không?" },
+        { q: "This dictionary is big and heavy. It is ……………..the other one.", o: ["in", "up", "beside", "of"], a: "beside", h: "beside (bên cạnh)", t: "Cuốn từ điển này to và nặng. Nó nằm ngay bên cạnh cuốn kia." },
+        { q: "President Hồ was born …………….…….Nghệ An in 1890.", o: ["in", "into", "at", "from"], a: "in", h: "born in + place (sinh ra ở đâu)", t: "Bác Hồ sinh ra tại Nghệ An vào năm 1890." },
+        { q: "None ……………………the money is mine.", o: ["of", "up", "off", "for"], a: "of", h: "none of something (không cái nào trong số)", t: "Không có đồng nào trong số tiền đó là của tôi." },
+        { q: "Be fast! We’re got to go …………………..some minutes.", o: ["at", "with", "of", "in"], a: "in", h: "in + minutes (trong vài phút nữa)", t: "Nhanh lên! Chúng ta phải đi trong vài phút nữa." },
+        { q: "I don’t think the weather will be nice ……..…….weekend.", o: ["of", "to", "for", "at"], a: "at", h: "at the weekend (vào cuối tuần)", t: "Tôi không nghĩ thời tiết sẽ đẹp vào cuối tuần đâu." },
+        { q: "They have lived in this city ………………twenty years of their life.", o: ["at", "during", "since", "for"], a: "for", h: "for + khoảng thời gian", t: "Họ đã sống ở thành phố này được 20 năm rồi." },
+        { q: "I was furious ……………….you for not telling me the news.", o: ["with", "to", "at", "from"], a: "with", h: "furious with someone (giận điên người với ai)", t: "Tôi đã rất tức giận với bạn vì không báo tin cho tôi." },
+        { q: "She was astonished ………………..the way he behaved.", o: ["at", "on", "to", "with"], a: "at", h: "astonished at (kinh ngạc trước)", t: "Cô ấy kinh ngạc trước cách hành xử của anh ta." },
+        { q: "The monitor is really responsible ………….…..the manager for the group.", o: ["for", "with", "of", "to"], a: "to", h: "responsible to someone (chịu trách nhiệm trước ai)", t: "Lớp trưởng thực sự phải chịu trách nhiệm trước quản lý về nhóm." },
+        { q: "No, we’re not short ………………..staff in our office at the moment.", o: ["to", "up", "of", "for"], a: "of", h: "short of something (thiếu hụt cái gì)", t: "Không, văn phòng hiện tại không thiếu nhân sự." },
+        { q: "You’re very kind, but I wouldn’t like to be married ……….………you.", o: ["of", "for", "with", "to"], a: "to", h: "married to someone (kết hôn với ai)", t: "Bạn rất tốt, nhưng tôi không muốn kết hôn với bạn." },
+        { q: "I am walking …………….…the river bank.", o: ["within", "without", "along", "in"], a: "along", h: "along (dọc theo bờ sông)", t: "Tôi đang đi bộ dọc theo bờ sông." },
+        { q: "We will leave ………………….….Russia.", o: ["for", "to", "of", "at"], a: "for", h: "leave for (rời đi để đến đâu đó)", t: "Chúng tôi sẽ rời đi để đến Nga." },
+        { q: "Autumn comes ………………..summer.", o: ["before", "after", "back", "from"], a: "after", h: "after summer (sau mùa hè)", t: "Mùa thu đến sau mùa hè." },
+        { q: "Did the rain fall…………the day before yesterday?", o: ["during", "in", "off", "toward"], a: "during", h: "during (trong suốt ngày hôm kia)", t: "Hôm kia trời có mưa không?" },
+        { q: "They arrived ……….six and seven a.m.", o: ["forward", "before", "between", "among"], a: "between", h: "between A and B (giữa A và B)", t: "Họ đã đến trong khoảng từ 6 đến 7 giờ sáng." },
+        { q: "I shall meet you ……………..…the corner ……..……the street.", o: ["for/at", "to/of", "of/from", "at/of"], a: "at/of", h: "at the corner of (tại góc phố của)", t: "Tôi sẽ gặp bạn ở góc đường." },
+        { q: "I always go ………………..school ………..foot.", o: ["to/on", "from/in", "at/for", "out/with"], a: "to/on", h: "go to school (đến trường), on foot (đi bộ)", t: "Tôi luôn đi bộ đến trường." },
+        { q: "It never snows here …………..Christmas.", o: ["for", "to", "of", "at"], a: "at", h: "at Christmas (vào dịp Giáng sinh)", t: "Ở đây không bao giờ có tuyết vào dịp Giáng sinh." },
+        { q: "The country looks beautiful ………..spring.", o: ["in", "for", "on", "at"], a: "in", h: "in spring (vào mùa xuân)", t: "Cảnh miền quê trông thật đẹp vào mùa xuân." },
+        { q: "I can see you ………..…..Monday.", o: ["to", "at", "in", "on"], a: "on", h: "on + thứ (vào ngày thứ...)", t: "Tôi có thể gặp bạn vào thứ Hai." },
+        { q: "I live ……….the country, but she lives ………..the seaside.", o: ["on/at", "in/by", "at/in", "in/at"], a: "in/at", h: "in the country (ở nông thôn), at the seaside (ở biển)", t: "Tôi sống ở nông thôn, còn cô ấy sống ở bờ biển." },
+        { q: "Have you any money ….………….….you?", o: ["for", "since", "with", "from"], a: "with", h: "have money with you (có mang theo tiền)", t: "Bạn có mang theo tiền không?" },
+        { q: "He always comes here ………….…bicycle.", o: ["in", "by", "over", "with"], a: "by", h: "by bicycle (bằng xe đạp)", t: "Anh ấy luôn đến đây bằng xe đạp." },
+        { q: "I don’t like getting up too early….…the morning.", o: ["for", "on", "in", "at"], a: "in", h: "in the morning (vào buổi sáng)", t: "Tôi không thích thức dậy quá sớm vào buổi sáng." },
+        { q: "He has learned the whole poem …………..heart.", o: ["for", "to", "of", "at"], a: "by", h: "learn by heart (học thuộc lòng)", t: "Anh ấy đã học thuộc lòng cả bài thơ." },
+        { q: "This book is ……………..Charles Dickens.", o: ["by", "at", "on", "out"], a: "by", h: "written by (được viết bởi)", t: "Cuốn sách này được viết bởi Charles Dickens." },
+        { q: "Is Miss Smith ………………home?", o: ["for", "to", "of", "at"], a: "at", h: "at home (ở nhà)", t: "Cô Smith có nhà không?" },
+        { q: "I often have my breakfast …………….…..7:30 every morning.", o: ["to", "for", "at", "of"], a: "at", h: "at + giờ", t: "Tôi thường ăn sáng lúc 7:30 mỗi sáng." },
+        { q: "Can you translate that ……………..…..German.", o: ["on", "into", "by", "at"], a: "into", h: "translate into (dịch sang tiếng...)", t: "Bạn dịch cái đó sang tiếng Đức được không?" },
+        { q: "My birthday is …………..….December 14th 1979.", o: ["in", "off", "on", "into"], a: "on", h: "on + ngày tháng cụ thể", t: "Sinh nhật tôi là ngày 14 tháng 12 năm 1979." },
+        { q: "My birthday is …………..the 15th of March.", o: ["in", "on", "of", "at"], a: "on", h: "on + ngày cụ thể", t: "Sinh nhật tôi là ngày 15 tháng 3." },
+        { q: "They come ………..the room.", o: ["onto", "without", "into", "upto"], a: "into", h: "come into (đi vào trong phòng)", t: "Họ đi vào trong phòng." },
+        { q: "I like swimming ………….…summer.", o: ["over", "by", "during", "in"], a: "in", h: "in summer (vào mùa hè)", t: "Tôi thích đi bơi vào mùa hè." },
+        { q: "We got a lot of rain …………..…..November, last year.", o: ["in", "on", "over", "at"], a: "in", h: "in + tháng", t: "Tháng 11 năm ngoái mưa rất nhiều." },
+        { q: "He never comes ……………..time for the class.", o: ["to", "by", "out", "on"], a: "on", h: "on time (đúng giờ)", t: "Anh ấy không bao giờ đến lớp đúng giờ." },
+        { q: "I’m busy …………………….present.", o: ["for", "to", "of", "at"], a: "at", h: "at present (hiện tại)", t: "Hiện tại tôi đang bận." },
+        { q: "I have no time ………………the moment.", o: ["for", "to", "of", "at"], a: "at", h: "at the moment (ngay lúc này)", t: "Lúc này tôi không có thời gian." },
+        { q: "He was standing …………….the middle of the room.", o: ["on", "in", "with", "by"], a: "in", h: "in the middle of (ở giữa cái gì)", t: "Anh ấy đang đứng giữa phòng." },
+        { q: "Please write you name …………….….the top of the page.", o: ["for", "to", "of", "at"], a: "at", h: "at the top of (ở trên đầu trang)", t: "Vui lòng viết tên bạn lên đầu trang giấy." },
+        { q: "There is vocabulary ………………..the end of the book.", o: ["in", "on", "by", "at"], a: "at", h: "at the end of (ở phần cuối của)", t: "Có phần từ vựng ở cuối cuốn sách." },
+        { q: "I shall see her ……………………the beginning of the week.", o: ["for", "to", "of", "at"], a: "at", h: "at the beginning of (vào đầu tuần)", t: "Tôi sẽ gặp cô ấy vào đầu tuần." },
+        { q: "What would that be ……….…….French?", o: ["in", "to", "of", "with"], a: "in", h: "in + language (trong tiếng...)", t: "Cái đó trong tiếng Pháp nói như thế nào?" },
+        { q: "……………….…my opinion, it is very a good book.", o: ["for", "in", "with", "on"], a: "in", h: "in my opinion (theo ý kiến tôi)", t: "Theo tôi, đó là một cuốn sách rất hay." },
+        { q: "She is …………………the garden.", o: ["from", "at", "on", "in"], a: "in", h: "in the garden (trong vườn)", t: "Cô ấy đang ở trong vườn." },
+        { q: "We are going ……………….the theatre this evening.", o: ["for", "to", "of", "at"], a: "to", h: "go to the theatre (đi xem hát)", t: "Tối nay chúng tôi đi nhà hát." },
+        { q: "The train arrives ……………..Victoria station …………….…4:30.", o: ["for/to", "to/over", "of/off", "at/at"], a: "at/at", h: "arrive at (đến một ga), at (giờ)", t: "Tàu đến ga Victoria lúc 4:30." },
+        { q: "Please tell me ……………….once.", o: ["to", "at", "for", "of"], a: "at", h: "at once (ngay lập tức)", t: "Làm ơn hãy nói ngay lập tức." },
+        { q: "I’ve waited .......... her ............. half an hour, and ……..last she came.", o: ["for/for/at", "to/over/since", "of/of/at"], a: "for/for/at", h: "wait for (đợi ai), at last (cuối cùng thì)", t: "Tôi đã đợi cô ấy nửa tiếng và cuối cùng cô ấy cũng đến." },
+        { q: "The book is ……………… the surface of the table.", o: ["in", "at", "on", "to"], a: "on", h: "on the surface (trên mặt bàn)", t: "Cuốn sách nằm trên mặt bàn." },
+        { q: " He is sitting ………….….an armchair.", o: ["in", "to", "of", "by"], a: "in", h: "sit in an armchair (ngồi ghế bành)", t: "Anh ấy đang ngồi trên ghế bành." },
+        { q: "The picture is …………….….the wall.", o: ["for", "on", "to", "at"], a: "on", h: "on the wall (trên tường)", t: "Bức tranh treo trên tường." },
+        { q: "I put my hands …………….my pockets.", o: ["throughout", "into", "up to", "within"], a: "into", h: "into (cho vào trong túi)", t: "Tôi đút tay vào túi." },
+        { q: "She is drinking …………a cup.", o: ["by", "over", "from", "at"], a: "from", h: "drink from a cup (uống bằng cốc)", t: "Cô ấy đang uống bằng một cái cốc." },
+        { q: "She took ten shillings ……………..….her bag.", o: ["on over", "to", "at", "out of"], a: "out of", h: "out of (lấy ra khỏi túi)", t: "Cô ấy lấy 10 shilling ra khỏi túi." },
+        { q: "For the last few days I haven’t been able to sleep …………………night.", o: ["for", "to", "of", "at"], a: "at", h: "at night (vào ban đêm)", t: "Vài ngày qua tôi không ngủ được vào ban đêm." },
+        { q: "She always agrees …………………everything he says.", o: ["with", "on", "by", "for"], a: "with", h: "agree with someone (đồng ý với ai)", t: "Cô ấy luôn đồng ý với mọi điều anh ta nói." },
+        { q: "Are you acquainted ……………..….the lady?", o: ["at", "in", "on", "with"], a: "with", h: "acquainted with (quen biết với ai)", t: "Bạn có quen biết quý bà đó không?" },
+        { q: "You will soon get accustomed ……………..…English cooking.", o: ["for", "to", "of", "at"], a: "to", h: "accustomed to (quen với việc gì)", t: "Bạn sẽ sớm quen với cách nấu ăn kiểu Anh thôi." },
+        { q: "She is very angry ………………..me for what I talked about her.", o: ["at", "about", "by", "with"], a: "with", h: "angry with someone (giận dữ với ai)", t: "Cô ấy rất giận tôi vì những gì tôi nói về cô ấy." },
+        { q: "I apologize ……………….keeping you waiting.", o: ["for", "to", "of", "at"], a: "for", h: "apologize for (xin lỗi vì việc gì)", t: "Tôi xin lỗi vì đã để bạn phải chờ." },
+        { q: "The dog begged ……………..…a piece of cake.", o: ["to", "at", "for", "of"], a: "for", h: "beg for something (cầu xin cái gì)", t: "Con chó đã cầu xin một miếng bánh." },
+        { q: "Does this belong …………………..you?", o: ["for", "to", "of", "at"], a: "to", h: "belong to (thuộc về ai)", t: "Cái này có thuộc về bạn không?" },
+        { q: "She always borrows money …………….…me.", o: ["at", "of", "from", "about"], a: "from", h: "borrow from someone (mượn từ ai)", t: "Cô ấy luôn mượn tiền từ tôi." },
+        { q: "This plate belongs .................the cupboard.", o: ["at", "in", "to", "with"], a: "in", h: "belong in (thuộc về vị trí cất giữ)", t: "Chiếc đĩa này thuộc về (được cất ở) ngăn tủ bát." },
+        { q: "This plate belongs .................the table.", o: ["at", "to", "on", "over"], a: "on", h: "belong on (thuộc về vị trí trên bề mặt)", t: "Chiếc đĩa này nên được đặt trên bàn." },
+        { q: "My cat is fond ………………..fish.", o: ["at", "by", "on", "of"], a: "of", h: "fond of (thích/yêu cái gì)", t: "Con mèo của tôi rất thích cá." },
+        { q: "I’m very grateful …………………..her …….……..her help.", o: ["to/for", "in/with", "on/at", "with/of"], a: "to/for", h: "grateful to someone for something (biết ơn ai vì cái gì)", t: "Tôi rất biết ơn cô ấy vì sự giúp đỡ của cô ấy." },
+        { q: "The room was full ………………….people.", o: ["with", "for", "by", "of"], a: "of", h: "full of something (đầy cái gì)", t: "Căn phòng đầy người." },
+        { q: "I’m quite different …………..her.", o: ["from", "in", "with", "at"], a: "from", h: "different from (khác với ai/cái gì)", t: "Tôi khá khác so với cô ấy." },
+        { q: "She insists ………………….coming.", o: ["at", "in", "on", "with"], a: "on", h: "insist on doing something (khăng khăng làm gì)", t: "Cô ấy cứ khăng khăng đòi đến." },
+        { q: "He is quite in capable ………………………..such a thing.", o: ["to", "of", "by", "out"], a: "of", h: "incapable of (không có khả năng)", t: "Anh ấy hoàn toàn không có khả năng làm chuyện đó." },
+        { q: "I should like to be independent …………….……everyone.", o: ["for", "of", "on", "off"], a: "of", h: "independent of (độc lập khỏi ai)", t: "Tôi muốn được độc lập khỏi mọi người." },
+        { q: " May I introduce you ………..……..Miss Brown?", o: ["in", "on", "at", "to"], a: "to", h: "introduce someone to (giới thiệu ai với ai)", t: "Tôi có thể giới thiệu bạn với cô Brown được không?" },
+        { q: " I’m afraid …………………….….this dog.", o: ["by", "in", "of", "with"], a: "of", h: "afraid of (sợ hãi cái gì)", t: "Tôi sợ con chó này." },
+        { q: "Are you interested ……………….literature?", o: ["at", "in", "on", "with"], a: "in", h: "interested in (quan tâm/thích thú)", t: "Bạn có thích văn học không?" },
+        { q: "She is very jealous ……………….…..her sister.", o: ["at", "in", "on", "of"], a: "of", h: "jealous of (ghen tị với ai)", t: "Cô ấy rất ghen tị với chị gái mình." },
+        { q: "Won’t you join ………………the game?", o: ["at", "in", "on", "with"], a: "in", h: "join in (tham gia vào trò chơi)", t: "Bạn sẽ tham gia trò chơi chứ?" },
+        { q: "Clean air provides us …………..….a healthy supply of oxygen.", o: ["at", "in", "on", "with"], a: "with", h: "provide someone with (cung cấp cho ai cái gì)", t: "Không khí sạch cung cấp cho chúng ta nguồn oxy lành mạnh." },
+        { q: "I’m very sorry …………………….what I have done.", o: ["by", "for", "from", "up"], a: "for", h: "sorry for something (xin lỗi về việc gì)", t: "Tôi rất xin lỗi về những gì tôi đã làm." },
+        { q: "His son succeeded ………………..….the throne.", o: ["at", "to", "on", "with"], a: "to", h: "succeed to (kế vị cái gì)", t: "Con trai ông ấy đã nối ngôi." },
+        { q: "My hat is quite similar ……………….yours.", o: ["with", "within", "over", "to"], a: "to", h: "similar to (tương tự với)", t: "Cái mũ của tôi khá giống với cái của bạn." },
+        { q: "I’m tired ………………………….waiting for her.", o: ["at", "for", "with", "of"], a: "of", h: "tired of something (mệt mỏi/chán ngấy)", t: "Tôi chán ngấy việc chờ đợi cô ấy rồi." },
+        { q: "I’m so worried ……………….…..my sister who is ill.", o: ["about", "to", "up", "out"], a: "about", h: "worried about (lo lắng cho ai)", t: "Tôi rất lo lắng cho em gái mình đang bị bệnh." },
+        { q: "It is very bad ……………….…..you to eat so quickly.", o: ["at", "in", "on", "for"], a: "for", h: "bad for someone (không tốt cho ai)", t: "Ăn quá nhanh rất có hại cho bạn." },
+        { q: "I’m not good ……………………….tennis.", o: ["at", "in", "on", "with"], a: "at", h: "good at (giỏi về môn gì)", t: "Tôi chơi tennis không giỏi." },
+        { q: "My birthday is …………………the first …………….….the month.", o: ["at/for", "in/from", "on/of", "to/up"], a: "on/of", h: "on the first of the month (vào ngày mùng 1 của tháng)", t: "Sinh nhật của tôi vào ngày mùng 1 hàng tháng." },
+        { q: "This will come in very useful …………her.", o: ["with", "for", "to", "out"], a: "for", h: "useful for someone (có ích cho ai)", t: "Cái này sẽ rất hữu ích cho cô ấy." },
+        { q: "Out …………….sight, out …………..………mind.", o: ["of/of", "in/of", "on/to", "for/for"], a: "of/of", h: "out of sight (xa mặt)", t: "Xa mặt, cách lòng." },
+        { q: "The sun rises ……………..the east, and sets ………….the west.", o: ["at/at", "in/in", "on/on", "by/by"], a: "in/in", h: "in the east/west (ở phía Đông/Tây)", t: "Mặt trời mọc ở hướng Đông và lặn ở hướng Tây." },
+        { q: "Were your friends successful ………..……borrowing a loan from the bank?", o: ["at", "in", "on", "with"], a: "in", h: "successful in doing something (thành công khi làm gì)", t: "Bạn bè của bạn có thành công trong việc vay vốn ngân hàng không?" },
+        { q: "I’m sure the explanation in the book will be quite clear ………….…you.", o: ["with", "from", "to", "for"], a: "to", h: "clear to someone (rõ ràng đối với ai)", t: "Tôi chắc chắn lời giải thích trong sách sẽ rất rõ ràng đối với bạn." },
+        { q: "Miss White was very upset ……………..…….the news of her father’s death.", o: ["at", "by", "to", "with"], a: "at", h: "upset at (buồn bã/sốc vì tin gì đó)", t: "Cô White rất buồn vì tin cha cô qua đời." },
+        { q: "I’m not familiar …………………his name.", o: ["up to", "with", "onto", "to"], a: "with", h: "familiar with something (quen với cái gì)", t: "Tôi không quen với cái tên đó." },
+        { q: "We were very grateful …………..our friends…….….all of their assistance?", o: ["to/for", "for/about", "with/for", "from/to"], a: "to/for", h: "grateful to someone for something (biết ơn ai vì cái gì)", t: "Chúng tôi rất biết ơn bạn bè vì sự giúp đỡ của họ." },
+        { q: "Mr. Green is very responsible ……………..….hiring employees.", o: ["at", "of", "on", "for"], a: "for", h: "responsible for doing something (chịu trách nhiệm cho việc gì)", t: "Ông Green chịu trách nhiệm cho việc thuê nhân viên." },
+        { q: "That type of music is quite popular ………..…teenager boys and girls.", o: ["at", "in", "to", "with"], a: "with", h: "popular with (phổ biến với giới trẻ)", t: "Loại nhạc đó rất phổ biến với thanh thiếu niên." },
+        { q: "My daily expenses are just about equal …………….….my income.", o: ["by", "with", "up", "to"], a: "to", h: "equal to (tương đương với)", t: "Chi phí hàng ngày của tôi gần bằng với thu nhập." },
+        { q: "Fred is capable ………..doing better work than he is doing at present.", o: ["to", "in", "of", "with"], a: "of", h: "capable of (có khả năng làm gì)", t: "Fred có khả năng làm tốt hơn những gì anh ấy đang làm hiện tại." },
+        { q: "We were very doubtful …………….….his ability.", o: ["about", "in", "for", "with"], a: "about", h: "doubtful about (nghi ngờ về cái gì)", t: "Chúng tôi đã rất nghi ngờ về khả năng của anh ta." },
+        { q: "Ken was proud …………….….his good marks on English.", o: ["at", "over", "up", "of"], a: "of", h: "proud of (tự hào về cái gì)", t: "Ken tự hào về điểm số tiếng Anh cao của mình." },
+        { q: "My plan is similar …………..yours, but it is different ………..….Ken’s.", o: ["in/with", "to/from", "on/for", "with/with"], a: "to/from", h: "similar to (giống), different from (khác)", t: "Kế hoạch của tôi giống của bạn nhưng khác của Ken." },
+        { q: "Piere said that he had become quite fond ……….American hamburgers.", o: ["to", "in", "of", "for"], a: "of", h: "fond of something (thích cái gì)", t: "Piere nói rằng anh ấy đã rất thích bánh hamburger của Mỹ." },
+        { q: "We are still hopeful ……………..hearing from our friends before Saturday.", o: ["to", "for", "from", "of"], a: "of", h: "hopeful of doing something (hy vọng về việc gì)", t: "Chúng tôi vẫn hy vọng nhận được tin từ bạn bè trước thứ Bảy." },
+        { q: "That fashion magazine is full ……………..advertising for women’s clothes.", o: ["from", "of", "by", "up"], a: "of", h: "full of (đầy ắp cái gì)", t: "Tờ tạp chí thời trang đó đầy rẫy quảng cáo quần áo phụ nữ." },
+        { q: "This gloves aren’t very suitable …………………..that kind of work.", o: ["for", "by", "up", "to"], a: "for", h: "suitable for (phù hợp cho việc gì)", t: "Đôi găng tay này không hợp với loại công việc đó." },
+        { q: "They were happy ……………….…..the result of the election.", o: ["with", "to", "out", "through"], a: "with", h: "happy with (hài lòng với cái gì)", t: "Họ rất hài lòng với kết quả bầu cử." },
+        { q: "It was certainly kind ……………………..you to help me.", o: ["with", "to", "on", "of"], a: "of", h: "kind of you (bạn thật tốt bụng)", t: "Bạn thật tốt bụng khi đã giúp đỡ tôi." },
+        { q: "Mrs. Brown is often worried ……………….….money.", o: ["to", "with", "about", "in"], a: "about", h: "worried about (lo lắng về cái gì)", t: "Bà Brown thường xuyên lo lắng về tiền bạc." },
+        { q: "Her parents are very pleased ……….……..her French.", o: ["at", "in", "on", "with"], a: "with", h: "pleased with (hài lòng với cái gì)", t: "Bố mẹ cô ấy rất hài lòng với môn tiếng Pháp của cô." },
+        { q: "I’m not interested ……………..politics.", o: ["at", "in", "on", "with"], a: "in", h: "interested in (quan tâm/thích thú)", t: "Tôi không quan tâm đến chính trị." },
+        { q: "She was sad because he was rude ………..……her.", o: ["of", "to", "out", "in"], a: "to", h: "rude to someone (thô lỗ với ai)", t: "Cô ấy buồn vì anh ta đã thô lỗ với cô." },
+        { q: "Traveling by air is preferable ………….traveling by train.", o: ["with", "of", "in", "to"], a: "to", h: "preferable to (được ưa thích hơn)", t: "Đi du lịch bằng đường hàng không thích hơn bằng tàu hỏa." },
+        { q: "Thank you. You are very kind ………….…me.", o: ["up", "to", "from", "with"], a: "to", h: "kind to someone (tử tế với ai)", t: "Cảm ơn bạn. Bạn rất tử tế với tôi." },
+        { q: "Everybody was surprised …………..…the news.", o: ["at", "in", "on", "with"], a: "at", h: "surprised at (ngạc nhiên trước cái gì)", t: "Mọi người đều ngạc nhiên trước tin tức đó." },
+        { q: "I was delighted ………………the present you gave me.", o: ["at", "in", "on", "with"], a: "with", h: "delighted with (vui sướng với cái gì)", t: "Tôi rất vui sướng với món quà bạn tặng." },
+        { q: "Are you excited ……………….…going on holiday next week.", o: ["at", "in", "on", "about"], a: "about", h: "excited about (hào hứng về cái gì)", t: "Bạn có hào hứng với kỳ nghỉ tuần tới không?" },
+        { q: "Tom is excellent ……………………repairing things.", o: ["at", "in", "by", "for"], a: "at", h: "excellent at (xuất sắc về môn gì)", t: "Tom rất giỏi trong việc sửa chữa đồ đạc." },
+        { q: "You get bored ………………doing the same thing everyday.", o: ["at", "in", "to", "with"], a: "with", h: "bored with (chán làm gì đó)", t: "Bạn sẽ chán khi ngày nào cũng làm một việc." },
+        { q: "I’m sure you are capable ………………..tourists.", o: ["to", "in", "of", "with"], a: "of", h: "capable of (có năng lực làm gì)", t: "Tôi chắc chắn bạn có năng lực phục vụ du khách." },
+        { q: "Mary is very fond …………………researching wild animals.", o: ["at", "to", "up", "of"], a: "of", h: "fond of (thích/mê làm gì đó)", t: "Mary rất thích nghiên cứu động vật hoang dã." },
+        { q: "Ann wasn’t very keen ……..……going out in the rain, so we stayed at home.", o: ["at", "in", "on", "with"], a: "on", h: "keen on doing something (thích làm gì đó)", t: "Ann không thích ra ngoài lúc trời mưa nên chúng tôi đã ở nhà." },
+        { q: "Hurry, or you’ll be late ………………..school.", o: ["from", "for", "up", "to"], a: "for", h: "late for school (muộn học)", t: "Nhanh lên nếu không bạn sẽ bị muộn học đấy." },
+        { q: "Were they absent ……………………class yesterday.", o: ["from", "for", "on", "by"], a: "from", h: "absent from (vắng mặt)", t: "Hôm qua họ có vắng mặt không?" },
+        { q: "She was confused …………………..the dates.", o: ["beside", "on", "about", "of"], a: "about", h: "confused about something (nhầm lẫn về cái gì)", t: "Cô ấy bị nhầm lẫn về ngày tháng." },
+        { q: "The hall was crowded …………….………students.", o: ["at", "in", "on", "with"], a: "with", h: "crowded with (đông đúc với)", t: "Hội trường đông nghịt sinh viên." },
+        { q: "Miss White is very kind …………….…..her colleagues.", o: ["with", "up", "off", "to"], a: "to", h: "kind to someone (tốt bụng với ai đó)", t: "Cô White rất tốt với đồng nghiệp của mình." },
+        { q: "She is accustomed ……………………..rising early.", o: ["to", "with", "in", "for"], a: "to", h: "accustomed to (quen với việc gì đó)", t: "Cô ấy đã quen với việc dậy sớm." },
+        { q: "He was successful ………………..his job.", o: ["at", "in", "on", "with"], a: "in", h: "successful in something (thành công trong lĩnh vực nào đó)", t: "Anh ấy đã thành công trong công việc." },
+        { q: "Tom is very quick ………………..…Mathematics.", o: ["at", "in", "on", "with"], a: "at", h: "quick at (nhanh nhạy trong việc gì đó)", t: "Tom rất nhanh nhạy với môn Toán." },
+        { q: "I haven’t received a letter from her. I’m rather anxious ………………it.", o: ["at", "in", "about", "to"], a: "about", h: "anxious about (lo lắng về cái gì đó)", t: "Tôi chưa nhận được thư từ cô ấy. Tôi khá lo lắng về việc đó." },
+        { q: "He was sad ……………………….his failure.", o: ["at", "in", "to", "about"], a: "about", h: "sad about (buồn vì cái gì đó)", t: "Anh ấy buồn vì thất bại của mình." },
+        { q: "This country is rich …………….. oil.", o: ["at", "in", "on", "with"], a: "in", h: "rich in (giàu có về tài nguyên gì)", t: "Quốc gia này rất giàu dầu mỏ." },
+        { q: "Are you aware ………………. the time.", o: ["at", "in", "on", "of"], a: "of", h: "aware of (biết/nhận thức được cái gì)", t: "Bạn có biết mấy giờ rồi không?" },
+        { q: "The museum is now open ……………. all visitors.", o: ["with", "to", "on", "for"], a: "to", h: "open to (mở cửa cho ai đó)", t: "Bảo tàng hiện đang mở cửa cho tất cả du khách." },
+        { q: "Smoking is harmful ……………. your health.", o: ["at", "in", "to", "in"], a: "to", h: "harmful to (có hại cho cái gì)", t: "Hút thuốc lá có hại cho sức khỏe của bạn." },
+        { q: "Are you afraid …………………..snakes?", o: ["to", "out", "on", "of"], a: "of", h: "afraid of (sợ hãi cái gì đó)", t: "Bạn có sợ rắn không?" },
+        { q: "Is she serious ………………..learning to be a pilot.", o: ["about", "in", "up", "over"], a: "about", h: "serious about (nghiêm túc về việc gì đó)", t: "Cô ấy có thực sự nghiêm túc với việc học làm phi công không?" },
+        { q: "Is this matter important ……………you?", o: ["at", "to", "off", "for"], a: "to", h: "important to (quan trọng với ai đó)", t: "Vấn đề này có quan trọng đối với bạn không?" },
+        { q: "I just couldn’t believe what he said. It was contrary ………..…his thought.", o: ["from", "in", "out", "to"], a: "to", h: "contrary to (trái ngược với cái gì đó)", t: "Tôi không thể tin được lời anh ta. Nó trái ngược với suy nghĩ của anh ta." },
+        { q: "Don’t give up hope yet. Be confident …………….…..a success in the future.", o: ["at", "in", "on", "of"], a: "of", h: "confident of (tự tin về cái gì đó)", t: "Đừng từ bỏ hy vọng. Hãy tự tin vào sự thành công trong tương lai." },
+        { q: "Please wait here. I’ll have some tickets available ……………them.", o: ["of", "for", "to", "off"], a: "for", h: "available for (có sẵn cho ai/cái gì)", t: "Làm ơn đợi ở đây. Tôi sẽ lấy vé dành cho họ." },
+        { q: "Make yourself useful ……………..…others.", o: ["at", "to", "for", "of"], a: "to", h: "useful to (có ích cho ai đó)", t: "Hãy sống có ích cho những người khác." },
+        { q: "It’s very kind …………….….you to help them.", o: ["at", "in", "on", "of"], a: "of", h: "kind of someone (lòng tốt của ai đó)", t: "Bạn thật tốt bụng khi giúp đỡ họ." },
+        { q: "He said he had given …………..….drinking.", o: ["out", "to", "by", "up"], a: "up", h: "give up (từ bỏ thói quen)", t: "Anh ấy nói rằng anh ấy đã bỏ rượu." },
+        { q: "Don’t put ……………until tomorrow what you can do today.", o: ["off", "up", "of", "in"], a: "off", h: "put off (trì hoãn việc gì đó)", t: "Đừng để việc hôm nay có thể làm được sang ngày mai." },
+        { q: "What does NATO stand ………………..?", o: ["for", "by", "up", "to"], a: "for", h: "stand for (viết tắt của/đại diện cho)", t: "NATO là viết tắt của cái gì?" },
+        { q: "This is a different car …………………..…the one I drove yesterday.", o: ["at", "from", "to", "on"], a: "from", h: "different from (khác với cái gì đó)", t: "Chiếc xe này khác với chiếc tôi lái hôm qua." },
+        { q: "Everyone is aware ………………..air pollution.", o: ["at", "in", "on", "of"], a: "of", h: "aware of something (biết được cái gì đó)", t: "Mọi người đều nhận thức được tình trạng ô nhiễm không khí." },
+        { q: "This building belongs ………………..…those who live in it.", o: ["to", "on", "of", "in"], a: "to", h: "belong to someone (thuộc về ai đó)", t: "Tòa nhà này thuộc về những người sống trong đó." },
+        { q: "They are good …………….learning English.", o: ["at", "in", "on", "of"], a: "at", h: "good at something (giỏi về lĩnh vực gì đó)", t: "Họ học tiếng Anh rất tốt." },
+        { q: "A man usually takes off his hat when he is introduced ……..a woman or a girl ……..the street.", o: ["at/of", "to/in", "on/to", "of/for"], a: "to/in", h: "introduce to (giới thiệu với), in the street (trên phố)", t: "Người đàn ông thường ngả mũ khi được giới thiệu với phụ nữ trên phố." },
+        { q: "Drinking is harmful …………….….your health.", o: ["of", "to", "at", "on"], a: "to", h: "harmful to (có hại cho)", t: "Uống rượu có hại cho sức khỏe." },
+        { q: "We are interested ……………..…..swimming.", o: ["at", "in", "on", "of"], a: "in", h: "interested in (thích cái gì đó)", t: "Chúng tôi rất thích đi bơi." },
+        { q: "He has waited …………..…her for a long time.", o: ["for", "on", "to", "in"], a: "for", h: "wait for someone (đợi chờ ai đó)", t: "Anh ta đã đợi cô ấy rất lâu rồi." },
+        { q: "I agree ……………..…..you completely.", o: ["on", "to", "at", "with"], a: "with", h: "agree with (đồng ý với ai đó)", t: "Tôi hoàn toàn đồng ý với bạn." },
+        { q: "His opinion differs ………….……..mine.", o: ["with", "in", "from", "up"], a: "from", h: "differ from (khác với cái gì đó)", t: "Ý kiến của anh ta khác với tôi." },
+        { q: "She said that she had been absent ……….……school the day before.", o: ["from", "by", "at", "to"], a: "from", h: "absent from (vắng mặt khỏi nơi nào)", t: "Cô ấy nói hôm qua cô ấy đã vắng học." },
+        { q: "There were crowds …………………..people in the park yesterday.", o: ["of", "with", "to", "for"], a: "of", h: "crowds of (đám đông những cái gì đó)", t: "Hôm qua có rất đông người trong công viên." },
+        { q: "The park was crowded ……………..……..people.", o: ["at", "in", "on", "with"], a: "with", h: "crowded with (đông đúc với)", t: "Công viên rất đông người qua lại." },
+        { q: "The convict escaped ……………………..prison.", o: ["at", "in", "from", "of"], a: "from", h: "escape from (trốn thoát khỏi đâu đó)", t: "Tù nhân đã trốn thoát khỏi nhà tù." },
+        { q: "I’m fed up ……………………..my job.", o: ["at", "with", "on", "of"], a: "with", h: "fed up with (chán ngấy cái gì đó)", t: "Tôi đã chán ngấy công việc này rồi." },
+        { q: "My parents are pleased …………..my results.", o: ["at", "in", "on", "with"], a: "with", h: "pleased with (hài lòng với cái gì đó)", t: "Bố mẹ tôi hài lòng với kết quả của tôi." },
+        { q: "I think you are qualified ……….……..this job.", o: ["at", "in", "for", "of"], a: "for", h: "qualified for (đủ trình độ cho công việc gì)", t: "Tôi nghĩ bạn đủ trình độ cho công việc này." },
+        { q: "Mr. Smith is very kind ………….us.", o: ["at", "to", "on", "with"], a: "to", h: "kind to (tốt bụng với ai đó)", t: "Ông Smith rất tốt với chúng tôi." },
+        { q: "We are pleased …………………..the result of our work.", o: ["with", "in", "for", "of"], a: "with", h: "pleased with (hài lòng với)", t: "Chúng tôi hài lòng với kết quả công việc của mình." },
+        { q: "We are confident ……………..the success.", o: ["at", "in", "on", "of"], a: "of", h: "confident of (tự tin về cái gì đó)", t: "Chúng tôi tự tin vào sự thành công." },
+        { q: "Most people are afraid ………………..…snakes.", o: ["at", "in", "on", "of"], a: "of", h: "afraid of (sợ hãi cái gì đó)", t: "Hầu hết mọi người đều sợ rắn." },
+        { q: "Our country is rich ……………….natural resources.", o: ["at", "in", "on", "of"], a: "in", h: "rich in (giàu có về cái gì đó)", t: "Quốc gia chúng ta rất giàu tài nguyên thiên nhiên." },
+        { q: "Hue is famous ……………..….its historical vestiges.", o: ["at", "to", "on", "for"], a: "for", h: "famous for (nổi tiếng về cái gì đó)", t: "Huế nổi tiếng với những di tích lịch sử." },
+        { q: "My mother is always busy ………………..….her house work.", o: ["at", "with", "for", "of"], a: "with", h: "busy with (bận rộn với việc gì đó)", t: "Mẹ tôi luôn bận rộn với công việc nội trợ." },
+        { q: "Dirty air ……………us is harmful …………..……health.", o: ["around/to", "in/of", "on/at", "of/on"], a: "around/to", h: "around (xung quanh), harmful to (có hại cho)", t: "Không khí bẩn xung quanh chúng ta có hại cho sức khỏe." },
+        { q: "We are proud …………..our people’s heroic tradition.", o: ["at", "in", "on", "of"], a: "of", h: "proud of (tự hào về cái gì đó)", t: "Chúng ta tự hào về truyền thống anh hùng của dân tộc mình." },
+        { q: "The teacher’s advice is profitable …………….…..the students.", o: ["at", "in", "on", "to"], a: "to", h: "profitable to (có lợi cho ai đó)", t: "Lời khuyên của giáo viên rất có ích cho học sinh." },
+        { q: "The streets are crowded …………….vehicles at the rush hour.", o: ["at", "in", "with", "of"], a: "with", h: "crowded with (đông đúc phương tiện)", t: "Đường phố đông nghịt xe cộ vào giờ cao điểm." },
+        { q: "The climate of our country is favorable ……….….agriculture.", o: ["to", "in", "on", "of"], a: "to", h: "favorable to (thuận lợi cho lĩnh vực gì đó)", t: "Khí hậu nước ta rất thuận lợi cho nông nghiệp." },
+        { q: "The air at the seaside is good …………….….health.", o: ["at", "for", "on", "of"], a: "for", h: "good for (tốt cho cái gì đó)", t: "Không khí ở bờ biển rất tốt cho sức khỏe." },
+        { q: "My friend is skilful ……….…..dancing.", o: ["at", "in", "on", "of"], a: "at", h: "skilful at something (khéo léo trong việc gì đó)", t: "Bạn của tôi nhảy rất giỏi." },
+        { q: "This opportunity is lucky ………….us.", o: ["at", "in", "on", "for"], a: "for", h: "lucky for (may mắn cho ai đó)", t: "Cơ hội này thật may mắn đối với chúng tôi." },
+        { q: "I’m not acquainted ………….….those flowers.", o: ["at", "in", "with", "of"], a: "with", h: "acquainted with (quen với cái gì đó)", t: "Tôi không quen thuộc với những loài hoa đó." },
+        { q: "Mr. Smith is not accustomed …………….hot weather.", o: ["at", "to", "on", "of"], a: "to", h: "accustomed to (quen với điều gì đó)", t: "Ông Smith không quen với thời tiết nóng bức." },
+        { q: "Your words are contrary ……….…your acts.", o: ["to", "in", "on", "of"], a: "to", h: "contrary to (trái ngược với cái gì đó)", t: "Lời nói của bạn trái ngược với hành động của bạn." },
+        { q: "My home is far …………….school.", o: ["at", "in", "from", "of"], a: "from", h: "far from (xa khỏi nơi nào đó)", t: "Nhà tôi cách xa trường học." },
+        { q: "He is sad ………………..his son’s laziness.", o: ["about", "in", "on", "of"], a: "about", h: "sad about something (buồn về cái gì đó)", t: "Anh ấy buồn vì sự lười biếng của con trai mình." },
+        { q: "Many young people want to be independent ……..…..their parents.", o: ["at", "from", "on", "of"], a: "of", h: "independent of (độc lập khỏi ai đó)", t: "Nhiều người trẻ muốn được độc lập khỏi cha mẹ mình." },
+        { q: "We are grateful ………..….our teacher.", o: ["at", "in", "on", "to"], a: "to", h: "grateful to (biết ơn ai đó)", t: "Chúng tôi rất biết ơn giáo viên của mình." },
+        { q: "I’m interested ………………….current events.", o: ["at", "in", "on", "of"], a: "in", h: "interested in (quan tâm đến cái gì đó)", t: "Tôi quan tâm đến các sự kiện hiện tại." },
+        { q: "Your profession is similar …………..……mine.", o: ["to", "in", "on", "of"], a: "to", h: "similar to (giống với cái gì đó)", t: "Nghề nghiệp của bạn tương tự như của tôi." },
+        { q: "This chemical is dangerous ……..……..humans.", o: ["at", "in", "to", "of"], a: "to", h: "dangerous to (nguy hiểm đối với ai đó)", t: "Hóa chất này gây nguy hiểm cho con người." },
+        { q: "This work is not suitable ………………..him.", o: ["at", "in", "on", "to"], a: "to", h: "suitable for/to (phù hợp cho ai đó)", t: "Công việc này không phù hợp với anh ta." },
+        { q: "Her voice sounds familiar ………….…me.", o: ["at", "to", "on", "of"], a: "to", h: "familiar to (quen thuộc đối với ai đó)", t: "Giọng nói của cô ấy nghe rất quen với tôi." },
+        { q: "My house is next ……………….the post office.", o: ["at", "in", "to", "of"], a: "to", h: "next to (bên cạnh nơi nào đó)", t: "Nhà tôi nằm cạnh bưu điện." },
+        { q: "This man is greedy …………….fame.", o: ["to", "in", "at", "of"], a: "for", h: "greedy for (tham lam cái gì đó)", t: "Người đàn ông này rất ham danh tiếng." },
+        { q: "I was absent ………………..class two days before yesterday.", o: ["at", "in", "to", "from"], a: "from", h: "absent from (vắng mặt ở đâu đó)", t: "Tôi đã vắng học vào hôm kia." },
+        { q: "Children are fond ………..…….candies.", o: ["at", "in", "to", "of"], a: "of", h: "fond of (thích cái gì đó)", t: "Trẻ em rất thích kẹo." },
+        { q: "Teachers are responsible …………..their teaching.", o: ["at", "for", "to", "of"], a: "for", h: "responsible for something (chịu trách nhiệm về điều gì đó)", t: "Giáo viên chịu trách nhiệm về việc giảng dạy của họ." },
+        { q: "The beach is full ………….tourists in summer.", o: ["at", "in", "to", "of"], a: "of", h: "full of something (đầy cái gì đó)", t: "Bãi biển đầy khách du lịch vào mùa hè." },
+        { q: "We are present …………..the lecture yesterday.", o: ["at", "in", "to", "of"], a: "at", h: "present at (có mặt tại nơi nào đó)", t: "Chúng tôi đã có mặt trong buổi thuyết trình hôm qua." },
+        { q: "We must hurry, otherwise we should be late …….…..school.", o: ["at", "for", "to", "of"], a: "for", h: "late for something (muộn việc gì đó)", t: "Chúng ta phải nhanh lên, nếu không sẽ bị muộn học." },
+        { q: "Air is necessary …………….……….life.", o: ["at", "in", "to", "of"], a: "for", h: "necessary for/to (cần thiết cho cái gì đó)", t: "Không khí rất cần thiết cho sự sống." },
+        { q: "He is friendly …………………….….everybody.", o: ["at", "in", "to", "of"], a: "to", h: "friendly to/with someone (thân thiện với ai đó)", t: "Anh ấy thân thiện với tất cả mọi người." },
+        { q: "The day seems perfect ………………….a picnic.", o: ["at", "in", "to", "for"], a: "for", h: "perfect for something (hoàn hảo cho việc gì đó)", t: "Ngày hôm nay thật hoàn hảo cho một buổi dã ngoại." },
+        { q: "That singer has become very popular ……………….the youth.", o: ["at", "in", "with", "of"], a: "with", h: "popular with (phổ biến trong giới trẻ)", t: "Ca sĩ đó đã trở nên rất được giới trẻ ưa chuộng." },
+        { q: "This sweater will keep you safe ……………….….the cold.", o: ["from", "in", "to", "of"], a: "from", h: "keep safe from something (giữ an toàn khỏi cái gì đó)", t: "Chiếc áo len này sẽ giúp bạn tránh được cái lạnh." },
+        { q: "She said she came two hours ahead ………….…..the performing time.", o: ["at", "in", "from", "of"], a: "of", h: "ahead of (trước cái gì đó)", t: "Cô ấy nói đã đến sớm 2 tiếng so với giờ biểu diễn." },
+        { q: "Everything looks sad ………………Autumn.", o: ["at", "in", "to", "about"], a: "in", h: "in + season (vào mùa nào đó)", t: "Mọi thứ trông thật buồn vào mùa Thu." },
+        { q: "Your plan will be acceptable …………..…..some respect.", o: ["at", "in", "to", "of"], a: "in", h: "in some respect (trên một vài phương diện)", t: "Kế hoạch của bạn có thể chấp nhận được trên một số phương diện." },
+        { q: "Was she aware.…..…..not doing anything contrary ……..her parents’ expectation?", o: ["at/from", "in/about", "to/with", "of/to"], a: "of/to", h: "aware of (biết về), contrary to (trái ngược với)", t: "Cô ấy có biết rằng mình không nên làm bất cứ điều gì trái với mong đợi của cha mẹ không?" },
+        { q: "The lesson was difficult ……us, but the teacher was capable …..making us understand it thoroughly.", o: ["to/of", "in/with", "at/about", "of/for"], a: "to/of", h: "difficult to (khó đối với), capable of (có khả năng)", t: "Bài học khá khó với chúng tôi, nhưng giáo viên có khả năng giúp chúng tôi hiểu nó tường tận." },
+        { q: "My brother wasn’t confident …………..….passing the exam.", o: ["at", "in", "to", "of"], a: "of", h: "confident of (tự tin về việc gì đó)", t: "Anh trai tôi không tự tin vào việc vượt qua kỳ thi." },
+        { q: "After many months of living in Canada he got accustomed ……………..the cold.", o: ["at", "in", "to", "of"], a: "to", h: "accustomed to something (quen với cái gì đó)", t: "Sau nhiều tháng sống ở Canada, anh ấy đã quen với cái lạnh." },
+        { q: "He was absent ………………..work yesterday because he was ill.", o: ["at", "from", "to", "of"], a: "from", h: "absent from (vắng mặt khỏi nơi nào đó)", t: "Hôm qua anh ấy nghỉ làm vì bị bệnh." },
+        { q: "We are ashamed …………….….his behavior.", o: ["at", "in", "to", "of"], a: "of", h: "ashamed of something (hổ thẹn về cái gì đó)", t: "Chúng tôi cảm thấy hổ thẹn về hành vi của anh ta." },
+        { q: "I didn’t like the film, so I didn’t stay there………….…the end.", o: ["at", "from", "until", "of"], a: "until", h: "until the end (cho đến cuối cùng)", t: "Tôi không thích bộ phim nên đã không ở lại xem cho đến hết." },
+        { q: "I was talking to the neighbors………..….…8:00………….….8:30.", o: ["from/to", "at/for", "during/to", "between/to"], a: "from/to", h: "from ... to (từ lúc ... đến lúc ...)", t: "Tôi đã nói chuyện với hàng xóm từ 8 giờ đến 8 giờ rưỡi." },
+        { q: "Vietnamese children have to go to primary school………….…..5 years.", o: ["at", "in", "to", "for"], a: "at", h: "at the age of (ở độ tuổi...)", t: "Trẻ em Việt Nam phải bắt đầu học tiểu học lúc 5 tuổi." },
+        { q: "This book must go back to the library……………….…Tuesday.", o: ["on", "by", "at", "of"], a: "on", h: "on + day (vào ngày thứ...)", t: "Cuốn sách này phải được trả lại thư viện vào thứ Ba." },
+        { q: "I got a headache……………….…the examination.", o: ["during", "by", "to", "of"], a: "during", h: "during (trong suốt thời gian...)", t: "Tôi đã bị đau đầu trong suốt kỳ thi." },
+        { q: "He lost his passport…………….………..the journey.", o: ["during", "in", "to", "of"], a: "during", h: "during (trong hành trình...)", t: "Anh ta đã làm mất hộ chiếu trong chuyến đi." },
+        { q: "I will love you………………my heart stops going on.", o: ["at", "in", "to", "until"], a: "until", h: "until (cho đến khi nào...)", t: "Anh sẽ yêu em cho đến khi trái tim anh ngừng đập." },
+        { q: "They played tennis……………an hour and so then they went home.", o: ["for", "in", "to", "of"], a: "for", h: "for + khoảng thời gian (trong bao lâu)", t: "Họ đã chơi tennis trong một tiếng đồng hồ rồi sau đó đi về nhà." },
+        { q: "Could I talk to you…………………..….a few minutes?", o: ["for", "in", "to", "of"], a: "for", h: "for + khoảng thời gian", t: "Tôi có thể nói chuyện với bạn trong vài phút được không?" },
+        { q: "Can you finish your work………………….5:30 in the afternoon?", o: ["at", "in", "by", "of"], a: "by", h: "by + time (trước hoặc vào lúc...)", t: "Bạn có thể hoàn thành công việc trước 5:30 chiều không?" },
+        { q: "I must find some money…………………..…the end of this week.", o: ["by", "until", "to", "on"], a: "by", h: "by the end of (trước khi kết thúc)", t: "Tôi phải kiếm được một ít tiền trước cuối tuần này." },
+        { q: "He never drinks alcohol…………………..….lunchtime.", o: ["at", "in", "to", "of"], a: "at", h: "at lunchtime (vào giờ ăn trưa)", t: "Anh ấy không bao giờ uống rượu vào giờ ăn trưa." },
+        { q: "That I last saw Helen was……………………… a Tuesday.", o: ["at", "in", "on", "of"], a: "on", h: "on + a specific day (vào một ngày...)", t: "Lần cuối tôi gặp Helen là vào một ngày thứ Ba." },
+        { q: "We’ve known about it………………….….…..two days.", o: ["at", "in", "to", "for"], a: "for", h: "for + duration (trong bao lâu)", t: "Chúng tôi đã biết về điều đó được hai ngày rồi." },
+        { q: "A woman sitting next to me……………..dinner spilt (làm tràn) her drink all over me.", o: ["at", "up", "to", "for"], a: "at", h: "at dinner (trong bữa tối)", t: "Người phụ nữ ngồi cạnh tôi trong bữa tối đã làm đổ đồ uống lên người tôi." },
+        { q: "I like that picture which is hung………………………the wall.", o: ["at", "in", "on", "of"], a: "on", h: "on the wall (trên bức tường)", t: "Tôi thích bức tranh được treo trên tường kia." },
+        { q: "We met a lot of people……………….…our holiday.", o: ["during", "on", "to", "of"], a: "during", h: "during holiday (trong kỳ nghỉ)", t: "Chúng tôi đã gặp rất nhiều người trong kỳ nghỉ của mình." },
+        { q: "The lorry had to wait………………………the traffic lights.", o: ["at", "in", "to", "of"], a: "at", h: "at the traffic lights (tại đèn giao thông)", t: "Chiếc xe tải đã phải chờ tại cột đèn giao thông." },
+        { q: "He turned up early to make sure he had a seat…………..…….the plane.", o: ["on", "in", "to", "of"], a: "on", h: "on the plane (trên máy bay)", t: "Anh ấy đã đến sớm để đảm bảo có chỗ ngồi trên máy bay." },
+        { q: "Did you go away…………………..…..…..the summer holidays.", o: ["at", "in", "to", "during"], a: "during", h: "during holidays (trong kỳ nghỉ hè)", t: "Bạn có đi chơi xa trong kỳ nghỉ hè không?" },
+        { q: "There was an accident………………..……..the crossroad this morning.", o: ["at", "in", "to", "of"], a: "at", h: "at the crossroad (tại ngã tư)", t: "Sáng nay đã có một vụ tai nạn tại ngã tư đường." },
+        { q: "They have been living in Rome……..…………………..last year.", o: ["at", "for", "since", "of"], a: "since", h: "since + mốc thời gian", t: "Họ đã sống ở Rome kể từ năm ngoái." },
+        { q: "We waved him off……………………..…. the bus station.", o: ["at", "in", "to", "of"], a: "at", h: "at the station (tại bến xe)", t: "Chúng tôi đã vẫy tay tiễn anh ấy tại bến xe buýt." },
+        { q: "He often gets his salary………………………..the fifth of the month.", o: ["at", "in", "on", "of"], a: "on", h: "on the fifth (vào ngày mùng 5)", t: "Anh ấy thường nhận lương vào ngày mùng 5 hàng tháng." },
+        { q: "We have a tea break…………………..…four o’clock.", o: ["at", "in", "to", "of"], a: "at", h: "at + giờ", t: "Chúng tôi có giờ nghỉ giải lao uống trà lúc 4 giờ." },
+        { q: "Shall we travel………………..….your car or mine?", o: ["in", "with", "to", "of"], a: "in", h: "in a car (phương tiện cá nhân nhỏ)", t: "Chúng ta đi bằng xe của bạn hay xe của tôi?" },
+        { q: "You can’t stay out……………………..midnight.", o: ["until", "in", "to", "of"], a: "until", h: "until midnight (cho đến nửa đêm)", t: "Bạn không thể ở ngoài cho đến tận nửa đêm đâu." },
+        { q: "The price of the electricity is going up………….……..November, 2005.", o: ["at", "in", "to", "of"], a: "in", h: "in + month", t: "Giá điện sẽ tăng lên vào tháng 11 năm 2005." },
+        { q: "We watched TV………………..….two hours last night.", o: ["at", "for", "to", "of"], a: "for", h: "for + khoảng thời gian", t: "Tối qua chúng tôi đã xem TV trong hai tiếng đồng hồ." },
+        { q: "They hope to finish the bridge……………….…….next December.", o: ["at", "in", "by", "of"], a: "by", h: "by + mốc thời gian tương lai", t: "Họ hy vọng sẽ hoàn thành cây cầu trước tháng 12 tới." },
+        { q: "At the end of the street there is a path leading to the river.", o: ["at", "with", "on", "of"], a: "at", h: "at the end of (ở cuối của cái gì)", t: "Ở cuối đường có một con đường mòn dẫn ra sông." },
+        { q: "Do you usually have a holiday………….….…….Easter Day?", o: ["at", "in", "to", "on"], a: "on", h: "on + specific holiday (vào ngày lễ...)", t: "Bạn có thường đi nghỉ vào ngày lễ Phục sinh không?" },
+        { q: "I’ve been studying English………………..….seven years.", o: ["at", "since", "to", "for"], a: "for", h: "for + khoảng thời gian", t: "Tôi đã học tiếng Anh được 7 năm rồi." },
+        { q: "My father was in the army……………..…………the war.", o: ["during", "in", "to", "of"], a: "during", h: "during the war (trong suốt cuộc chiến)", t: "Bố tôi từng ở trong quân ngũ trong suốt thời kỳ chiến tranh." },
+        { q: "I haven’t seen John……………………..…..he got married.", o: ["for", "since", "to", "of"], a: "since", h: "since + clause (kể từ khi...)", t: "Tôi đã không gặp John kể từ khi anh ấy kết hôn." },
+        { q: "What time do you usually get up…….……………..the morning?", o: ["at", "in", "to", "of"], a: "in", h: "in the morning (vào buổi sáng)", t: "Bạn thường thức dậy lúc mấy giờ vào buổi sáng?" },
+        { q: "See you………………..…….4 o’clock tomorrow.", o: ["at", "in", "to", "of"], a: "at", h: "at + time", t: "Hẹn gặp bạn lúc 4 giờ ngày mai." },
+        { q: "The police car chased the robbers………………….the streets.", o: ["at", "through", "to", "of"], a: "through", h: "through the streets (xuyên qua/khắp các con phố)", t: "Xe cảnh sát đã truy đuổi những tên cướp khắp các con phố." },
+        { q: "I haven’t smoked……………………ages.", o: ["at", "in", "for", "since"], a: "for", h: "for ages (trong một khoảng thời gian rất dài)", t: "Tôi đã không hút thuốc trong một thời gian dài rồi." },
+        { q: "They stayed………………..…….a marvelous hotel last summer.", o: ["at", "in", "to", "of"], a: "at", h: "stay at a hotel (ở tại một khách sạn)", t: "Họ đã ở tại một khách sạn tuyệt vời vào mùa hè năm ngoái." },
+        { q: "I went……………………..…the chemist’s, but I didn’t notice if it was open.", o: ["at", "in", "to", "of"], a: "to", h: "go to somewhere (đi đến đâu đó)", t: "Tôi đã đi đến hiệu thuốc nhưng không để ý xem nó có mở cửa không." },
+        { q: "Peter hurt himself. He fell………    ..........….his bike.", o: ["off/from", "down/from", "for/in", "of/on"], a: "off/from", h: "fall off (ngã khỏi cái gì)", t: "Peter đã bị thương. Cậu ấy bị ngã khỏi xe đạp." },
+        { q: "We had to wait for him…………..……the school gate for a few minutes.", o: ["at", "in", "to", "of"], a: "at", h: "at the gate (tại cổng)", t: "Chúng tôi đã phải đợi cậu ấy tại cổng trường trong vài phút." },
+        { q: "The sheep go out ……………….…..a hole near the fence.", o: ["through", "in", "to", "of"], a: "through", h: "through a hole (chui qua một cái lỗ)", t: "Đàn cừu đi ra ngoài qua một cái lỗ gần hàng rào." },
+        { q: "What do English people eat…………..……..….Christmas Day?", o: ["on", "in", "to", "of"], a: "on", h: "on Christmas Day (vào ngày Giáng sinh)", t: "Người Anh thường ăn gì vào ngày Giáng sinh?" },
+        { q: "I’ll meet you…………………..the airport tomorrow.", o: ["at", "in", "to", "of"], a: "at", h: "at the airport (tại sân bay)", t: "Tôi sẽ gặp bạn tại sân bay vào ngày mai." },
+        { q: "He’s held the world record for seven years…………..………the 1970s.", o: ["at", "in", "for", "since"], a: "since", h: "since the 1970s (từ những năm 1970)", t: "Anh ấy đã nắm giữ kỷ lục thế giới suốt 7 năm qua kể từ những năm 1970." },
+        { q: "There are many tall buildings…………..…..……..the road to the city.", o: ["along", "in", "to", "of"], a: "along", h: "along the road (dọc theo con đường)", t: "Có rất nhiều tòa nhà cao tầng dọc theo con đường dẫn vào thành phố." },
+        { q: "Tom has been ill. He isn’t ……………………….work today.", o: ["at", "in", "to", "of"], a: "at", h: "at work (đang đi làm)", t: "Tom bị ốm. Hôm nay anh ấy không đi làm." },
+        { q: "It’s a public holiday……………………..….new year’s day.", o: ["at", "in", "on", "of"], a: "on", h: "on new year's day (vào ngày đầu năm mới)", t: "Hôm nay là ngày nghỉ lễ đầu năm mới." },
+        { q: "I want to look up at the stars I love……………….…the sky at night.", o: ["at", "in", "to", "of"], a: "at", h: "look at something (nhìn vào cái gì)", t: "Tôi muốn ngắm nhìn những ngôi sao. Tôi yêu bầu trời đêm." },
+        { q: "The president made a speech…………..…..his visit to Moscow.", o: ["during", "in", "to", "of"], a: "during", h: "during a visit (trong suốt chuyến thăm)", t: "Tổng thống đã có bài phát biểu trong chuyến thăm tới Moscow." },
+        { q: "His village is……………….……..the south-west of England.", o: ["at", "in", "to", "of"], a: "in", h: "in the south-west (ở vùng phía Tây Nam)", t: "Ngôi làng của anh ấy nằm ở phía Tây Nam nước Anh." },
+        { q: "London is………………….…….the River Thames.", o: ["on", "in", "to", "of"], a: "on", h: "on a river (nằm trên bờ sông nào đó)", t: "London nằm trên bờ sông Thames." },
+        { q: "They rushed………………….….the room when the fire began.", o: ["at", "into", "onto", "of"], a: "into", h: "rush into (lao vào trong)", t: "Họ lao vào phòng khi ngọn lửa bắt đầu bùng lên." },
+        { q: "She is wearing a ring………….………….…..her middle finger.", o: ["at", "in", "on", "of"], a: "on", h: "on a finger (trên một ngón tay)", t: "Cô ấy đang đeo một chiếc nhẫn trên ngón tay giữa." },
+        { q: "We should hurry. I have to be at home………………….….5 o’clock.", o: ["at", "in", "to", "by"], a: "by", h: "by + time (trước hoặc đúng lúc...)", t: "Chúng ta nên nhanh lên. Tôi phải về nhà trước 5 giờ." },
+        { q: "My father will be here………………..….the weekend.", o: ["at", "in", "to", "on"], a: "at", h: "at the weekend (vào dịp cuối tuần)", t: "Bố tôi sẽ ở đây vào cuối tuần." },
+        { q: "I’ve been invited to a wedding party………………..…18th, September.", o: ["on", "in", "at", "of"], a: "on", h: "on + date", t: "Tôi đã được mời đi đám cưới vào ngày 18 tháng 9." },
+        { q: "They drove home silently……………..……the darkness.", o: ["at", "in", "to", "of"], a: "in", h: "in the darkness (trong bóng tối)", t: "Họ lặng lẽ lái xe về nhà trong bóng đêm." },
+        { q: "The passengers had to stand……………….…a queue.", o: ["at", "in", "to", "of"], a: "in", h: "in a queue (đứng thành hàng)", t: "Hành khách đã phải đứng xếp hàng." },
+        { q: "Tom is out of work……………………..the moment.", o: ["at", "in", "to", "of"], a: "at", h: "at the moment (ngay lúc này)", t: "Tom hiện đang thất nghiệp." },
+        { q: "We got…………………..…..the train which headed to Nha Trang.", o: ["on", "in", "to", "of"], a: "on", h: "get on a train (lên tàu hỏa)", t: "Chúng tôi đã lên chuyến tàu hướng về Nha Trang." },
+        { q: "I didn’t get up……………………..an half past seven yesterday morning.", o: ["until", "in", "to", "of"], a: "until", h: "until (cho đến tận lúc...)", t: "Hôm qua mãi đến 7 giờ rưỡi sáng tôi mới dậy." },
+        { q: "He walked……………………..…the road reading a newspaper.", o: ["along", "in", "with", "on"], a: "along", h: "walk along (đi bộ dọc theo)", t: "Anh ấy vừa đi bộ dọc theo con đường vừa đọc báo." },
+        { q: "Will it be convenient…………………you to meet me at 8 tomorrow morning.", o: ["at", "in", "for", "of"], a: "for", h: "convenient for someone (thuận tiện cho ai đó)", t: "Gặp tôi lúc 8 giờ sáng mai có thuận tiện cho bạn không?" },
+        { q: "My mother is not very interested……………..cooking.", o: ["at", "in", "to", "of"], a: "in", h: "interested in (hứng thú với việc gì)", t: "Mẹ tôi không hứng thú lắm với việc nấu nướng." },
+        { q: "He couldn’t get back……………….his car. He had locked himself out.", o: ["into", "in", "for", "by"], a: "into", h: "get into a car (vào trong xe hơi)", t: "Anh ta không thể vào lại trong xe. Anh ta đã tự khóa mình ở ngoài." },
+        { q: "Our vacation always depends…………………my mother.", o: ["to", "in", "on", "from"], a: "on", h: "depend on someone (phụ thuộc vào ai đó)", t: "Kỳ nghỉ của chúng tôi luôn phụ thuộc vào mẹ tôi." },
+        { q: "I got this news……………………..……….a newspaper.", o: ["at", "from", "to", "of"], a: "from", h: "get news from (nhận tin từ đâu đó)", t: "Tôi đã nhận được tin này từ một tờ báo." },
+        { q: "Students who are filled…………….…….ambition always work hard.", o: ["with", "in", "to", "of"], a: "with", h: "filled with (tràn đầy cái gì đó)", t: "Những học sinh tràn đầy hoài bão luôn học tập chăm chỉ." },
+        { q: "Mary doesn’t mind living…………….….her own.", o: ["at", "in", "to", "on"], a: "on", h: "on her own (một mình/tự lập)", t: "Mary không ngại việc sống một mình." },
+        { q: "My little brother is very fond……………………..………cartoons.", o: ["at", "in", "to", "of"], a: "of", h: "fond of something (yêu thích cái gì đó)", t: "Em trai tôi rất thích xem phim hoạt hình." },
+        { q: "Have a nice holiday. Take care………………….……..yourself!", o: ["at", "in", "to", "of"], a: "of", h: "take care of (chăm sóc cho ai đó)", t: "Chúc bạn có một kỳ nghỉ vui vẻ. Hãy bảo trọng nhé!" },
+        { q: "Mary always has a kind word………………………everyone.", o: ["at", "in", "for", "of"], a: "for", h: "kind word for someone (lời tốt đẹp dành cho ai)", t: "Mary luôn có những lời lẽ tử tế dành cho mọi người." },
+        { q: "It’s very kind…………………..you to tell me all this.", o: ["at", "in", "to", "of"], a: "of", h: "kind of someone (tấm lòng của ai đó)", t: "Bạn thật tốt khi đã kể cho tôi nghe tất cả những điều này." },
+        { q: "The government failed to keep its election promise…..more arts funding.", o: ["at", "in", "to", "of"], a: "of", h: "promise of something (lời hứa về việc gì)", t: "Chính phủ đã không thực hiện được lời hứa tranh cử về việc hỗ trợ thêm ngân sách cho nghệ thuật." },
+        { q: "The victims were not referred……………….by name.", o: ["at", "in", "to", "of"], a: "to", h: "refer to something (nhắc đến/đề cập đến)", t: "Các nạn nhân không được nhắc đến bằng tên thật." },
+        { q: "I was filled………………..admiration……….………his bravery.", o: ["with/for", "with/of", "at/for", "to/with"], a: "with/for", h: "filled with (tràn ngập), admiration for (sự ngưỡng mộ dành cho)", t: "Tôi tràn ngập sự ngưỡng mộ đối với lòng dũng cảm của anh ấy." },
+        { q: "His disappearance is being looked……….………….by the police.", o: ["at", "in", "into", "of"], a: "into", h: "look into something (điều tra việc gì)", t: "Sự mất tích của anh ta đang được cảnh sát điều tra." },
+        { q: "We’re really looking………….………………to seeing you again.", o: ["forward", "toward", "without", "within"], a: "forward", h: "look forward to doing something (mong đợi làm gì)", t: "Chúng tôi thực sự mong chờ được gặp lại bạn." },
+        { q: "We must look…………………….…the house before we decide to rent it.", o: ["over", "forward", "down", "for"], a: "over", h: "look over something (xem xét kỹ cái gì đó)", t: "Chúng ta phải xem xét kỹ ngôi nhà trước khi quyết định thuê nó." },
+        { q: "The beach is crowded………………tourists…………..……the summer.", o: ["with/in", "within/of", "into/on", "about/over"], a: "with/in", h: "crowded with (đông đúc), in summer (vào mùa hè)", t: "Bãi biển đông nghịt khách du lịch vào mùa hè." },
+        { q: "“Harry Porter” is now very familiar……………..people…………….the world.", o: ["for/of", "with/on", "to/over", "of/in"], a: "to/over", h: "familiar to (quen thuộc với), over the world (khắp thế giới)", t: "“Harry Potter” giờ đây đã rất quen thuộc với mọi người trên khắp thế giới." },
+        { q: "He hoped I would make good use………………………..this dictionary.", o: ["to", "in", "with", "of"], a: "of", h: "make use of something (tận dụng cái gì đó)", t: "Anh ấy hy vọng tôi sẽ sử dụng tốt cuốn từ điển này." },
+        { q: "……………some countries, people drive……………the left side of the road.", o: ["at/to", "in/on", "to/of", "for/of"], a: "in/on", h: "in countries, on the side (ở phía nào đó của con đường)", t: "Ở một số quốc gia, người ta lái xe ở bên trái đường." },
+        { q: "Our teacher doesn’t accept our frequent absence………….….school.", o: ["at", "in", "to", "from"], a: "from", h: "absence from (vắng mặt khỏi)", t: "Giáo viên của chúng tôi không chấp nhận việc chúng tôi thường xuyên nghỉ học." },
+        { q: "The building was totally destroyed………………….…..the fire.", o: ["at", "by", "to", "of"], a: "by", h: "destroyed by (bị phá hủy bởi)", t: "Tòa nhà đã bị phá hủy hoàn toàn bởi ngọn lửa." },
+        { q: "The children are very excited…………………….going on holiday.", o: ["about", "within", "into", "without"], a: "about", h: "excited about doing something (hào hứng về việc gì đó)", t: "Lũ trẻ đang rất hào hứng với việc đi nghỉ mát." },
+        { q: "His eyes were wide………………..………..excitement.", o: ["at", "with", "to", "of"], a: "with", h: "wide with excitement (mở to mắt vì hào hứng)", t: "Mắt anh ấy mở to vì sự hào hứng." },
+        { q: "Try……………….….the shoes before you buy them!", o: ["at", "in", "to", "on"], a: "on", h: "try on (thử đồ)", t: "Hãy thử giày trước khi mua chúng nhé!" },
+        { q: "Although he was tied…………….….ropes, he managed to get free.", o: ["with", "in", "to", "of"], a: "with", h: "tied with something (bị trói bằng cái gì đó)", t: "Mặc dù bị trói bằng dây thừng, anh ta vẫn tìm cách thoát ra được." },
+        { q: "Đà Lạt is famous…………..…………its pleasant climate and natural beauty.", o: ["at", "in", "for", "of"], a: "for", h: "famous for (nổi tiếng về cái gì đó)", t: "Đà Lạt nổi tiếng với khí hậu dễ chịu và vẻ đẹp thiên nhiên." },
+        { q: "I’m bored ……………….…watching TV. Let’s do something different.", o: ["at", "with", "to", "of"], a: "with", h: "bored with doing something (chán làm việc gì đó)", t: "Tôi chán xem TV rồi. Hãy làm cái gì đó khác đi." },
+        { q: "He was lucky to start working………………1,000 US dollars a month.", o: ["at", "in", "from", "of"], a: "at", h: "start at + mức lương", t: "Anh ấy thật may mắn khi bắt đầu công việc với mức lương 1.000 đô la một tháng." },
+        { q: "Bill was numbered………the successful men…………..…..his town.", o: ["among", "in", "to", "of"], a: "among", h: "among (trong số những người...)", t: "Bill được liệt vào hàng ngũ những người đàn ông thành đạt trong thị trấn của mình." },
+        { q: "He tried……………….…..all his might (sức lựC) to move the rock.", o: ["at", "with", "to", "of"], a: "with", h: "with all one's might (với tất cả sức lực)", t: "Anh ta đã cố gắng hết sức bình sinh để di chuyển hòn đá." },
+        { q: "You’ll find it in the drawer (ngăn kéo)……………………many other things.", o: ["among", "in", "to", "of"], a: "among", h: "among (giữa nhiều vật khác)", t: "Bạn sẽ tìm thấy nó trong ngăn kéo cùng với nhiều thứ khác." },
+        { q: "Sometimes the children are very noisy…………….….the performance.", o: ["during", "in", "to", "of"], a: "during", h: "during (trong suốt quá trình biểu diễn)", t: "Thỉnh thoảng lũ trẻ rất ồn ào trong suốt buổi biểu diễn." },
+        { q: "It’s not safe to drive……………….….thirty miles an hour on that road.", o: ["at", "in", "to", "of"], a: "at", h: "at thirty miles an hour (với tốc độ...)", t: "Lái xe với tốc độ 30 dặm một giờ trên con đường đó là không an toàn." },
+        { q: "She met several people……………….…her way home.", o: ["at", "on", "to", "of"], a: "on", h: "on one's way home (trên đường về nhà)", t: "Cô ấy đã gặp vài người trên đường về nhà." },
+        { q: "It’s necessary to cross…………………..the river to get there.", o: ["with", "over", "above", "through"], a: "over", h: "cross over (đi qua/vượt qua cái gì đó)", t: "Cần phải đi qua sông mới đến được đó." },
+        { q: "John’s parents are very proud………………..……..him.", o: ["at", "in", "to", "of"], a: "of", h: "proud of someone (tự hào về ai đó)", t: "Bố mẹ John rất tự hào về cậu ấy." },
+        { q: "My sister has just got engaged…………….…………..her boyfriend.", o: ["with", "in", "to", "for"], a: "to", h: "engaged to someone (đính hôn với ai đó)", t: "Em gái tôi vừa mới đính hôn với bạn trai của cô ấy." },
+        { q: "The police accused the man…………….……murder.", o: ["at", "in", "to", "of"], a: "of", h: "accuse someone of something (buộc tội ai vì điều gì)", t: "Cảnh sát đã buộc tội người đàn ông đó về tội giết người." },
+        { q: "His boss has warned him………………..being late for work.", o: ["against", "for", "to", "of"], a: "against", h: "warn someone against doing something (cảnh báo ai không được làm gì)", t: "Sếp của anh ta đã cảnh báo anh ta về việc đi làm muộn." },
+        { q: "This picture reminds me……………….……my childhood.", o: ["at", "in", "to", "of"], a: "of", h: "remind someone of something (gợi nhớ cho ai về điều gì)", t: "Bức tranh này gợi nhắc tôi về tuổi thơ của mình." },
+        { q: "We congratulated him………………….getting married.", o: ["with", "in", "to", "on"], a: "on", h: "congratulate someone on something (chúc mừng ai về điều gì)", t: "Chúng tôi đã chúc mừng anh ấy vì đã kết hôn." },
+        { q: "She almost crashed………………….a bus when she was driving home.", o: ["with", "into", "onto", "upto"], a: "into", h: "crash into something (đâm sầm vào cái gì)", t: "Cô ấy suýt chút nữa đã đâm vào xe buýt khi đang lái xe về nhà." },
+        { q: "Have you heard………………………Jim since he left here?", o: ["at", "in", "toward", "from"], a: "from", h: "hear from someone (nhận được tin từ ai đó)", t: "Bạn có nhận được tin gì từ Jim kể từ khi anh ấy rời khỏi đây không?" },
+        { q: "Could you look……………………..the baby while I prepare the dinner?", o: ["at", "after", "for", "down"], a: "after", h: "look after someone (chăm sóc ai đó)", t: "Bạn có thể trông em bé giúp tôi trong khi tôi chuẩn bị bữa tối không?" },
+        { q: "Don’t shout……………………..me. I’m not in debt", o: ["at", "in", "to", "of"], a: "at", h: "shout at someone (quát mắng ai đó)", t: "Đừng quát mắng tôi. Tôi đâu có nợ nần gì ai." },
+        { q: "What plan do you think…………………..? Is it good enough?", o: ["about", "in", "out", "of"], a: "of", h: "think of something (nghĩ về cái gì đó/đưa ra ý tưởng)", t: "Bạn nghĩ sao về kế hoạch này? Nó có đủ tốt không?" },
+        { q: "Have you heard……………………….….a disco called Monaco?", o: ["at", "about", "to", "from"], a: "about", h: "hear about something (nghe nói về cái gì đó)", t: "Bạn đã nghe nói về một quán disco tên là Monaco chưa?" },
+        { q: "I put salt in my coffee………………………mistake this morning.", o: ["at", "in", "by", "of"], a: "by", h: "by mistake (do sơ ý/nhầm lẫn)", t: "Sáng nay tôi đã vô ý bỏ muối vào cà phê." },
+        { q: "Do you believe………………………what she said?", o: ["at", "in", "to", "of"], a: "in", h: "believe in something (tin vào điều gì đó)", t: "Bạn có tin vào những gì cô ấy nói không?" },
+        { q: "There’s not much difference………….prices…………….the two computers.", o: ["in/between", "from/of", "with/to", "of/to"], a: "in/between", h: "difference in (khác biệt về), between A and B (giữa A và B)", t: "Không có nhiều sự khác biệt về giá cả giữa hai chiếc máy tính này." },
+        { q: "She looked very pleased……………………the gifts.", o: ["at", "with", "to", "of"], a: "with", h: "pleased with something (hài lòng với cái gì đó)", t: "Cô ấy trông rất hài lòng với những món quà." },
+        { q: "The government plans to make important changes……..…..the tax system.", o: ["at", "in", "to", "for"], a: "to", h: "changes to something (thay đổi đối với cái gì đó)", t: "Chính phủ có kế hoạch thực hiện những thay đổi quan trọng đối với hệ thống thuế." },
+        { q: "Do you have any difficulty………………….…….your English?", o: ["at", "in", "to", "with"], a: "with", h: "difficulty with something (gặp khó khăn với việc gì đó)", t: "Bạn có gặp khó khăn gì với việc học tiếng Anh không?" },
+        { q: "Please apologize…………..your sister and say I’ll see her this afternoon.", o: ["at", "in", "to", "of"], a: "to", h: "apologize to someone (xin lỗi ai đó)", t: "Làm ơn hãy xin lỗi chị gái của bạn và nhắn rằng tôi sẽ gặp chị ấy vào chiều nay." },
+        { q: "The workers complained….…….the manager………the working conditions.", o: ["to/about", "in/from", "at/with", "of/for"], a: "to/about", h: "complain to someone about something (phàn nàn với ai về việc gì)", t: "Các công nhân đã phàn nàn với quản lý về điều kiện làm việc." },
+        { q: "Her parents weren’t keen………………………..her traveling alone.", o: ["on", "in", "to", "of"], a: "on", h: "keen on doing something (thích làm việc gì đó)", t: "Bố mẹ cô ấy không mặn mà lắm với việc để cô đi du lịch một mình." },
+        { q: "Don’t interfere………………..…matters that do not concern you!", o: ["at", "in", "to", "of"], a: "in", h: "interfere in something (can thiệp vào việc gì đó)", t: "Đừng can thiệp vào những chuyện không liên quan đến bạn!" },
+        { q: "He seems to fail……………..……everything he does.", o: ["at", "in", "to", "of"], a: "in", h: "fail in something (thất bại trong việc gì đó)", t: "Anh ta dường như thất bại trong mọi việc mình làm." },
+        { q: "Your parents are worrying…………………….you: please write to them.", o: ["at", "in", "about", "of"], a: "about", h: "worry about someone (lo lắng về ai đó)", t: "Bố mẹ bạn đang lo lắng cho bạn đấy, hãy viết thư cho họ nhé." },
+        { q: "A part of the building has been subdivided…………….…offices.", o: ["at", "into", "upto", "of"], a: "into", h: "subdivided into something (được chia nhỏ thành cái gì đó)", t: "Một phần của tòa nhà đã được chia nhỏ thành các văn phòng." },
+        { q: "He can persuade himself……….believing everything he wants to believe.", o: ["at", "in", "into", "of"], a: "into", h: "persuade someone into doing something (thuyết phục ai làm gì)", t: "Anh ta có thể tự thuyết phục mình tin vào bất cứ điều gì anh ta muốn tin." },
+        { q: "We must conclude…..….these remarks that all hope of a settlement is dead.", o: ["from", "in", "to", "of"], a: "from", h: "conclude from something (kết luận từ điều gì đó)", t: "Chúng ta phải kết luận từ những nhận định này rằng mọi hy vọng hòa giải đã chấm dứt." },
+        { q: "The concept……………………………….community care is not new.", o: ["at", "in", "to", "of"], a: "of", h: "concept of something (khái niệm về cái gì đó)", t: "Khái niệm về chăm sóc cộng đồng không còn mới mẻ nữa." },
+        { q: "The reports from Rome disagree…………….……those from Milan.", o: ["at", "to", "with", "of"], a: "with", h: "disagree with something (không đồng nhất/bất đồng với cái gì đó)", t: "Các báo cáo từ Rome không khớp với các báo cáo từ Milan." },
+        { q: "I think the answer is right but I am not absolutely sure …..………..… it.", o: ["at", "in", "to", "of"], a: "of", h: "sure of/about something (chắc chắn về cái gì đó)", t: "Tôi nghĩ câu trả lời đúng nhưng tôi không hoàn toàn chắc chắn về nó." },
+        { q: "His parents keep him well-supplied…………..……..cash.", o: ["with", "in", "to", "of"], a: "with", h: "supplied with something (được cung cấp cái gì đó)", t: "Bố mẹ anh ấy luôn chu cấp đầy đủ tiền mặt cho anh." },
+        { q: "Will you support him…………..….his competition………………..election?", o: ["with/for", "in/in", "for/in", "of/from"], a: "in/in", h: "support someone in something (hỗ trợ ai trong việc gì)", t: "Bạn sẽ ủng hộ anh ấy trong cuộc thi tranh cử chứ?" },
+        { q: "He’s already making plans………………..…….….his retirement.", o: ["at", "in", "for", "of"], a: "for", h: "plans for something (kế hoạch cho cái gì đó)", t: "Anh ấy đã bắt đầu lập kế hoạch cho việc nghỉ hưu của mình rồi." },
+        { q: "We used to have musical evenings with the whole family gathered………….the piano.", o: ["round", "in", "to", "on"], a: "round", h: "gathered round (vây quanh cái gì đó)", t: "Chúng tôi từng có những buổi tối văn nghệ với cả gia đình quây quần bên cây đàn piano." }
+      ];
+
+      // Logic chuyển đổi dữ liệu và quản lý game giữ nguyên như các phiên bản trước
+      const QUIZ_DATA = RAW_QUESTIONS.map((item, index) => ({
+        id: index + 1,
+        questionText: item.q,
+        options: item.o,
+        correctAnswer: item.a,
+        hint: item.h,
+        translation: item.t,
+        explanation: `Ghi nhớ cấu trúc: ${item.h}`
+      }));
+
+      const Button = ({ children, variant = 'primary', className = '', ...props }) => {
+        const variants = {
+          primary: "bg-blue-600 text-white shadow hover:bg-blue-700 active:scale-95",
+          outline: "bg-white border-2 border-slate-200 text-slate-600 hover:border-blue-400 active:scale-95",
+          danger: "bg-rose-500 text-white hover:bg-rose-600 active:scale-95",
+        };
+        return <button className={`px-5 py-2 rounded-xl font-bold transition-all disabled:opacity-40 ${variants[variant]} ${className}`} {...props}>{children}</button>;
+      };
+
+      const StartScreen = ({ onStart }) => {
+        const [name, setName] = useState('');
+        return (
+          <div className="min-h-screen bg-blue-600 flex items-center justify-center p-4">
+            <div className="bg-white p-6 sm:p-10 rounded-[2rem] shadow-2xl max-w-sm w-full text-center animate-slide-up">
+              <div className="text-5xl mb-3">📖</div>
+              <h1 className="text-2xl font-black text-slate-800 mb-1 uppercase tracking-tight">IOE K6 Quiz</h1>
+              <p className="text-slate-400 font-bold mb-6 tracking-widest text-[9px] uppercase">385 Câu Giới Từ Tổng Hợp</p>
+              <form onSubmit={e => { e.preventDefault(); name.trim() && onStart(name); }}>
+                <input type="text" placeholder="Tên của bạn..." value={name} onChange={e => setName(e.target.value)} 
+                  className="w-full p-3 rounded-xl border-2 border-slate-100 mb-4 text-lg font-bold text-center outline-none focus:border-blue-500 transition-all" required />
+                <Button type="submit" className="w-full text-lg py-3 !rounded-xl uppercase tracking-widest">BẮT ĐẦU</Button>
+              </form>
+            </div>
+          </div>
+        );
+      };
+
+      const QuestionCard = ({ question, onAnswer, isAnswered, userAnswer }) => {
+        const [showHint, setShowHint] = useState(false);
+        const isCorrect = userAnswer && (userAnswer.trim().toLowerCase() === question.correctAnswer.trim().toLowerCase());
+        useEffect(() => { setShowHint(false); }, [question.id]);
+
+        return (
+          <div className="w-full max-w-xl mx-auto animate-fade-in px-2">
+            <div className="bg-white rounded-2xl shadow-lg border border-slate-100 p-5 sm:p-6 relative">
+              <div className="flex justify-between items-center mb-4">
+                <span className="bg-blue-50 text-blue-600 px-2 py-0.5 rounded-full text-[9px] font-black tracking-widest uppercase">Câu {question.id}</span>
+                {!isAnswered && (
+                  <button onClick={() => setShowHint(!showHint)} className="text-[9px] font-black text-amber-600 bg-amber-50 px-2 py-0.5 rounded-full border border-amber-100">
+                    {showHint ? 'ẨN GỢI Ý' : '💡 GỢI Ý (TIẾNG VIỆT)'}
+                  </button>
+                )}
+              </div>
+              {showHint && !isAnswered && (
+                <div className="mb-3 p-3 bg-amber-50 rounded-lg border border-amber-200 text-amber-900 font-bold text-[12px] animate-slide-up">
+                  <div className="text-[10px] uppercase text-amber-400 mb-1">Dịch gợi ý:</div>
+                  {question.hint}
+                </div>
+              )}
+              <h2 className="text-lg sm:text-xl font-black text-slate-800 mb-6 leading-snug">{question.questionText}</h2>
+              <div className="grid grid-cols-1 gap-2">
+                {question.options.map((opt, idx) => {
+                  const isCurCorrect = opt.trim().toLowerCase() === question.correctAnswer.trim().toLowerCase();
+                  const isUserSel = opt.trim().toLowerCase() === (userAnswer ? userAnswer.trim().toLowerCase() : "");
+                  let style = "bg-slate-50 border-slate-100 hover:border-blue-300";
+                  if (isAnswered) {
+                    if (isCurCorrect) style = "bg-emerald-50 border-emerald-500 text-emerald-900 ring-1 ring-emerald-100";
+                    else if (isUserSel) style = "bg-rose-50 border-rose-500 text-rose-900 ring-1 ring-rose-100";
+                    else style = "opacity-40 border-slate-100";
+                  }
+                  return (
+                    <button key={idx} onClick={() => !isAnswered && onAnswer(opt)} disabled={isAnswered} 
+                      className={`p-3 rounded-lg text-left border-2 transition-all flex items-center gap-2 ${style}`}>
+                      <div className={`w-6 h-6 rounded flex items-center justify-center font-black text-[10px] ${isAnswered && isCurCorrect ? 'bg-emerald-500 text-white' : 'bg-white text-slate-400 border border-slate-200'}`}>
+                        {String.fromCharCode(65+idx)}
+                      </div>
+                      <span className="text-base font-bold">{opt}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {isAnswered && (
+                <div className={`mt-5 p-4 rounded-xl border-l-[6px] animate-slide-up ${isCorrect ? 'bg-emerald-50 border-emerald-500' : 'bg-rose-50 border-rose-500'}`}>
+                  <h3 className={`font-black text-sm mb-2 ${isCorrect ? 'text-emerald-800' : 'text-rose-800'}`}>{isCorrect ? 'CHÍNH XÁC!' : 'BẠN ĐÃ CHỌN SAI!'}</h3>
+                  
+                  <div className="space-y-3">
+                    <div className="bg-white/50 p-2 rounded-lg border border-slate-100">
+                      <div className="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-1">Dịch nghĩa tiếng Việt:</div>
+                      <p className="text-slate-800 font-bold text-[13px] leading-relaxed italic">{question.translation}</p>
+                    </div>
+                    
+                    <div className="bg-white/50 p-2 rounded-lg border border-slate-100">
+                      <div className="text-[10px] font-black text-blue-500 uppercase tracking-widest mb-1">Giải thích/Ghi nhớ:</div>
+                      <p className="text-slate-600 font-bold text-[12px]">{question.explanation}</p>
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        );
+      };
+
+      const ResultScreen = ({ userName, userAnswers, onRetryAll, onRetryWrong }) => {
+        const correctCount = userAnswers.filter(a => a.isCorrect).length;
+        const total = userAnswers.length;
+        const score = correctCount * 10;
+        const percent = total > 0 ? Math.round((correctCount / total) * 100) : 0;
+        const wrongAnswers = userAnswers.filter(a => !a.isCorrect);
+
+        return (
+          <div className="min-h-screen bg-slate-50 flex flex-col items-center p-3 py-6">
+            <div className="bg-white rounded-2xl shadow-xl p-6 max-w-lg w-full text-center border-2 border-white animate-fade-in mb-6">
+              <h2 className="text-xl font-black text-slate-800 mb-3 uppercase">HOÀN THÀNH BÀI TẬP</h2>
+              <div className="text-6xl font-black text-blue-600 mb-1">{percent}%</div>
+              <p className="text-slate-500 font-bold mb-6 text-sm">Người chơi: <span className="text-blue-600">{userName}</span></p>
+              <div className="grid grid-cols-3 gap-2 mb-6">
+                <div className="bg-blue-50 p-3 rounded-xl border border-blue-100">
+                  <div className="text-xl font-black text-blue-600">{score}</div>
+                  <div className="text-[8px] font-black uppercase text-blue-700 tracking-widest mt-0.5">ĐIỂM SỐ</div>
+                </div>
+                <div className="bg-emerald-50 p-3 rounded-xl border border-emerald-100">
+                  <div className="text-xl font-black text-emerald-600">{correctCount}</div>
+                  <div className="text-[8px] font-black uppercase text-emerald-700 tracking-widest mt-0.5">CÂU ĐÚNG</div>
+                </div>
+                <div className="bg-rose-50 p-3 rounded-xl border border-rose-100">
+                  <div className="text-xl font-black text-rose-500">{total - correctCount}</div>
+                  <div className="text-[8px] font-black uppercase text-rose-700 tracking-widest mt-0.5">CÂU SAI</div>
+                </div>
+              </div>
+              <div className="flex flex-col gap-2">
+                <Button onClick={onRetryAll} className="w-full py-3 text-base uppercase">LÀM LẠI TOÀN BỘ</Button>
+                {wrongAnswers.length > 0 && <Button onClick={onRetryWrong} variant="danger" className="w-full py-3 text-base uppercase">ÔN LẠI CÁC CÂU SAI</Button>}
+              </div>
+            </div>
+            {wrongAnswers.length > 0 && (
+              <div className="w-full max-w-lg animate-slide-up pb-10">
+                <h3 className="text-[10px] font-black text-slate-400 mb-3 uppercase tracking-widest text-center">XEM LẠI LỖI SAI</h3>
+                <div className="space-y-2">
+                  {wrongAnswers.map((ans, i) => {
+                    const q = QUIZ_DATA.find(x => x.id === ans.id);
+                    return q ? (
+                      <div key={i} className="bg-white border border-slate-200 rounded-xl p-4 shadow-sm">
+                        <div className="flex justify-between items-start mb-1"><span className="bg-rose-500 text-white text-[8px] font-black px-1.5 py-0.5 rounded uppercase tracking-widest">CÂU {q.id}</span></div>
+                        <div className="font-bold text-slate-800 mb-2 text-base leading-tight">{q.questionText}</div>
+                        <div className="grid grid-cols-2 gap-2 mb-2">
+                          <div className="p-2 bg-rose-50 rounded-lg border border-rose-100"><div className="text-[7px] font-black text-rose-400 uppercase mb-0.5">BẠN CHỌN:</div><div className="text-xs font-bold text-rose-800">{ans.val || "(Trống)"}</div></div>
+                          <div className="p-2 bg-emerald-50 rounded-lg border border-emerald-100"><div className="text-[7px] font-black text-emerald-400 uppercase mb-0.5">ĐÁP ÁN ĐÚNG:</div><div className="text-xs font-bold text-emerald-800">{q.correctAnswer}</div></div>
+                        </div>
+                        <div className="text-[11px] text-slate-800 font-bold bg-slate-50 p-2 rounded-lg mb-1 leading-relaxed">
+                          <span className="text-blue-500 uppercase text-[8px] font-black mr-1">DỊCH CÂU:</span> {q.translation}
+                        </div>
+                        <div className="text-[10px] text-slate-500 font-bold italic">💡 {q.explanation}</div>
+                      </div>
+                    ) : null;
+                  })}
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      };
+
+      const App = () => {
+        const [gameState, setGameState] = useState(GameState.START);
+        const [name, setName] = useState('');
+        const [activeQuestions, setActiveQuestions] = useState(QUIZ_DATA);
+        const [currentIndex, setCurrentIndex] = useState(0);
+        const [userAnswers, setUserAnswers] = useState([]);
+        const [showGrid, setShowGrid] = useState(false);
+
+        const handleAnswer = (val) => {
+          const q = activeQuestions[currentIndex];
+          const isCorrect = val.trim().toLowerCase() === q.correctAnswer.trim().toLowerCase();
+          setUserAnswers(prev => [...prev.filter(a => a.id !== q.id), { id: q.id, val, isCorrect }]);
+        };
+
+        const onRetryWrong = () => {
+          const wrongIds = userAnswers.filter(a => !a.isCorrect).map(a => a.id);
+          const newQuestions = QUIZ_DATA.filter(q => wrongIds.includes(q.id));
+          if (newQuestions.length > 0) {
+            setActiveQuestions(newQuestions);
+            setUserAnswers([]); setCurrentIndex(0); setGameState(GameState.PLAYING);
+          }
+        };
+
+        const onRetryAll = () => { setActiveQuestions(QUIZ_DATA); setUserAnswers([]); setCurrentIndex(0); setGameState(GameState.PLAYING); };
+
+        if (gameState === GameState.START) return <StartScreen onStart={(n) => { setName(n); setGameState(GameState.PLAYING); }} />;
+        if (gameState === GameState.FINISHED) return <ResultScreen userName={name} userAnswers={userAnswers} onRetryAll={onRetryAll} onRetryWrong={onRetryWrong} />;
+
+        const currentQ = activeQuestions[currentIndex];
+        const answer = userAnswers.find(a => a.id === currentQ.id);
+        const score = userAnswers.filter(a => a.isCorrect).length * 10;
+
+        return (
+          <div className="min-h-screen pb-20 flex flex-col items-center">
+            <header className="w-full bg-white border-b p-2 sticky top-0 z-40 flex justify-between items-center shadow-sm max-w-xl mx-auto rounded-b-xl">
+              <div className="flex items-center gap-2">
+                <div className="bg-blue-600 text-white w-7 h-7 rounded flex items-center justify-center font-black text-[10px]">👤</div>
+                <span className="font-black text-slate-800 text-xs truncate max-w-[80px]">{name}</span>
+              </div>
+              <div className="flex gap-3 items-center">
+                <div className="text-center"><div className="text-[7px] font-black text-slate-400 uppercase tracking-widest">ĐIỂM</div><div className="text-base font-black text-blue-600 leading-none">{score}</div></div>
+                <div className="text-center"><div className="text-[7px] font-black text-slate-400 uppercase tracking-widest">CÂU</div><div className="text-base font-black text-blue-600 leading-none">{currentIndex + 1}/{activeQuestions.length}</div></div>
+                <button onClick={() => setShowGrid(true)} className="bg-slate-100 p-1.5 rounded-lg hover:bg-blue-50 transition-all">
+                  <svg xmlns="http://www.w3.org/2000/svg" className="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={3} d="M4 6h16M4 12h16M4 18h16" /></svg>
+                </button>
+              </div>
+            </header>
+            <div className="w-full max-w-xl px-4 mt-3">
+               <div className="w-full bg-slate-200 h-1 rounded-full overflow-hidden shadow-inner">
+                 <div className="bg-blue-600 h-full transition-all duration-300 shadow-[0_0_8px_rgba(37,99,235,0.4)]" style={{ width: `${((currentIndex + 1) / activeQuestions.length) * 100}%` }}></div>
+               </div>
+            </div>
+            <main className="w-full mt-3"><QuestionCard question={currentQ} onAnswer={handleAnswer} isAnswered={!!answer} userAnswer={answer?.val} /></main>
+            <footer className="fixed bottom-0 left-0 right-0 p-3 bg-white/80 backdrop-blur-md border-t border-slate-100 flex justify-center z-40 shadow-lg">
+              <div className="max-w-xl w-full flex gap-2">
+                <Button variant="outline" onClick={() => setCurrentIndex(Math.max(0, currentIndex - 1))} disabled={currentIndex === 0}>←</Button>
+                <div className="flex-1">
+                  {answer ? (
+                    <Button onClick={() => currentIndex === activeQuestions.length - 1 ? setGameState(GameState.FINISHED) : setCurrentIndex(currentIndex + 1)} className="w-full uppercase text-xs tracking-widest">{currentIndex === activeQuestions.length - 1 ? 'KẾT THÚC' : 'CÂU TIẾP THEO'}</Button>
+                  ) : (
+                    <div className="flex gap-2"><Button variant="outline" onClick={() => setCurrentIndex(Math.min(activeQuestions.length - 1, currentIndex + 1))} className="flex-1 text-xs uppercase">BỎ QUA</Button><Button onClick={() => window.confirm("Xác nhận nộp bài sớm?") && setGameState(GameState.FINISHED)} variant="danger" className="flex-1 text-xs uppercase">NỘP BÀI</Button></div>
+                  )}
+                </div>
+                <Button variant="outline" onClick={() => setCurrentIndex(Math.min(activeQuestions.length - 1, currentIndex + 1))} disabled={currentIndex === activeQuestions.length - 1 || !!answer}>→</Button>
+              </div>
+            </footer>
+            {showGrid && (
+              <div className="fixed inset-0 z-[100] bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 animate-fade-in" onClick={() => setShowGrid(false)}>
+                <div className="bg-white rounded-2xl shadow-2xl w-full max-w-xs max-h-[70vh] flex flex-col overflow-hidden animate-slide-up" onClick={e => e.stopPropagation()}>
+                  <div className="p-4 border-b flex justify-between items-center bg-slate-50"><h2 className="text-sm font-black text-slate-800 uppercase">Danh sách {activeQuestions.length} câu</h2><button onClick={() => setShowGrid(false)} className="text-lg">✕</button></div>
+                  <div className="flex-1 overflow-y-auto p-3 grid grid-cols-5 gap-2 custom-scrollbar">
+                    {activeQuestions.map((q, idx) => {
+                      const ans = userAnswers.find(a => a.id === q.id);
+                      let color = "bg-slate-50 text-slate-300 border-slate-100";
+                      if (idx === currentIndex) color = "ring-2 ring-blue-500 bg-white text-blue-600 border-blue-500 z-10 scale-110";
+                      else if (ans) color = ans.isCorrect ? "bg-emerald-500 text-white border-emerald-600" : "bg-rose-500 text-white border-rose-600";
+                      return <button key={q.id} onClick={() => { setCurrentIndex(idx); setShowGrid(false); }} className={`h-8 rounded font-black text-[10px] border transition-all ${color}`}>{q.id}</button>;
+                    })}
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        );
+      };
+      const root = ReactDOM.createRoot(document.getElementById('root'));
+      root.render(<App />);
+    </script>
+</body>
+</html>
